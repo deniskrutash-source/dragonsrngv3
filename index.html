@@ -1,0 +1,1299 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dragon Egg Hatchery</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Nunito:wght@500;800&display=swap">
+<style>
+/* Layout: header with cash, tab bar, one game screen at a time. Single night-cave theme. */
+:root{color-scheme:dark;--bg:#0c1f13;--panel:#1b3721;--line:#5c8a3c;--fg:#f3f8e6;--dim:#bdd3a6;--gold:#ffd45c;--ink:#231800;--rc:#ffc83d;--hp:#4ddb6e;--low:#ff5a5a;--box:#f8f4e6;--boxink:#20202c;--wood:#8a5530;--wood2:#5e371f;
+--disp:"Grenze Gotisch",Georgia,serif;--body:Nunito,system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:500 15px/1.45 var(--body)}
+main{max-width:760px;margin:auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+h1,h2{font-family:var(--disp);margin:0;line-height:1.1}h1{font-size:2rem}h2{font-size:1.6rem}
+.money{font:800 1.5rem var(--body);color:var(--gold);font-variant-numeric:tabular-nums}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{padding:10px 2px;font-size:.85rem}nav button[aria-current=true]{background:var(--gold);color:var(--ink)}
+.screen{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.center{text-align:center}
+button{font:800 .95rem var(--body);border:1px solid var(--line);background:#2d385c;color:var(--fg);border-radius:10px;padding:10px 12px;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.15)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.main{background:var(--gold);color:var(--ink);border:0;font-size:1.15rem;padding:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+small{color:var(--dim)}
+.view{height:230px;display:grid;place-items:center;border-radius:10px;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--rc) 45%,transparent),transparent 65%)}
+.view svg{width:220px;height:220px}
+.wobble svg{animation:wob .35s ease-in-out infinite}
+@keyframes wob{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.pop svg{animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(.2)}70%{transform:scale(1.12)}}
+.big{font:800 1.15rem var(--body)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px}
+.card{border:2px solid var(--rc);border-radius:12px;padding:8px;text-align:center;display:grid;gap:1px;background:var(--bg);color:var(--fg);font-weight:500;min-width:0}
+.card svg{width:100%;height:85px}
+.card.glow{box-shadow:0 0 14px var(--rc),inset 0 0 14px color-mix(in srgb,var(--rc) 40%,transparent)}
+.card.sel{outline:4px solid var(--gold)}
+.tag{color:var(--rc);font-weight:800}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;font-size:.85rem}td:first-child,th:first-child{text-align:left}
+/* battle */
+.arena{position:relative;height:330px;border-radius:12px;overflow:hidden;border:3px solid var(--boxink);background:linear-gradient(#8fd4ff 0 45%,#8fd468 45% 100%)}
+.pad{position:absolute;width:48%;height:44px;border-radius:50%;background:#5fae48}
+.p1{left:1%;bottom:8px}.p2{right:1%;top:130px}
+.fighter{position:absolute;transition:transform .2s}.fighter svg{width:100%;height:100%;display:block}
+#me{left:5%;bottom:15px;width:170px;height:170px}#foe{right:8%;top:30px;width:140px;height:140px}
+#me.lunge{transform:translate(55px,-35px)}#foe.lunge{transform:translate(-55px,35px)}
+.hit{animation:hit .45s}@keyframes hit{20%,60%{opacity:.15;transform:translateX(10px)}40%,80%{opacity:1;transform:translateX(-10px)}}
+.faint{transition:transform .6s,opacity .6s;transform:translateY(70px);opacity:0}
+.info{position:absolute;width:min(52%,240px);background:var(--box);color:var(--boxink);border:3px solid var(--boxink);border-radius:10px;padding:5px 9px;font-weight:800;font-size:.8rem;line-height:1.35}
+#foeInfo{left:8px;top:8px}#meInfo{right:8px;bottom:8px}
+.hp{height:10px;border-radius:5px;background:#555;overflow:hidden}.hp i{display:block;height:100%;background:var(--hp);transition:width .5s}
+.textbox{background:var(--box);color:var(--boxink);border:4px double var(--boxink);border-radius:10px;padding:10px 14px;font-weight:800;min-height:64px}
+.moves button small{display:block;font-weight:500}
+/* shop */
+.shop{border-radius:12px;overflow:hidden;border:4px solid var(--wood2);background:repeating-linear-gradient(90deg,#c58b55 0 38px,#b57b48 38px 41px)}
+.awning{height:44px;background:repeating-linear-gradient(90deg,#e0444f 0 36px,#fff3df 36px 72px);border-radius:0 0 18px 18px;display:grid;place-items:center}
+.awning b{background:var(--wood2);color:#ffe6a8;font:700 1.35rem var(--disp);padding:0 16px;border-radius:8px}
+.shelf{height:44px;border-bottom:8px solid var(--wood2);display:flex;justify-content:space-around;align-items:flex-end;padding:0 10px}
+.shelf i{width:18px;height:26px;border-radius:8px 8px 5px 5px;border:2px solid #0005}
+.floor{display:grid;grid-template-columns:110px minmax(0,1fr) 110px;align-items:end;gap:6px;padding:10px 8px 0;min-height:160px}
+.floor svg{width:100%;height:130px;display:block}
+.bubble{background:var(--box);color:var(--boxink);border-radius:14px;padding:9px;font-weight:800;align-self:center;font-size:.9rem;text-align:center}
+.counter{height:42px;background:var(--wood);border-top:10px solid var(--wood2)}
+/* fuse */
+.machine{border:4px solid #7c89b8;border-radius:24px 24px 8px 8px;background:linear-gradient(#39446b,#1b2138);padding:14px;display:grid;gap:10px;justify-items:center}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.slot{aspect-ratio:1;border-radius:50%;border:3px solid var(--rc);background:#0d1120;display:grid;place-items:center;box-shadow:0 0 10px var(--rc);min-width:0}
+.slot svg{width:85%;height:85%}
+.core{width:150px;height:150px;border-radius:50%;border:6px dashed var(--rc);display:grid;place-items:center;font:700 3rem var(--disp);color:var(--rc)}
+.core svg{width:120px;height:120px}
+.fusing .core{animation:spin .5s linear infinite;box-shadow:0 0 45px var(--rc)}.fusing .slot{animation:wob .2s infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.chips button{border:2px solid var(--rc);font-size:.8rem}.chips button.sel{background:var(--rc);color:#10131f}
+/* extras */
+input,select{font:500 .95rem var(--body);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%;min-width:0}
+label{display:grid;gap:3px;font-weight:800;font-size:.85rem}
+.meter{height:12px;border-radius:6px;background:var(--bg);overflow:hidden}.meter i{display:block;height:100%;background:var(--gold)}
+button.on{background:#2fae62;color:#06170d}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
+.arena.boss{height:380px;border-color:#ff3b30;background:radial-gradient(circle at 70% 30%,#7a0f1f,transparent 55%),linear-gradient(#12030a 0 55%,#ff5a1f 55% 57%,#2a0b0b 57% 100%);box-shadow:0 0 24px #ff3b3088}
+.boss .pad{background:#4a1a14;box-shadow:0 0 18px #ff5a1f}
+.boss #foe{width:235px;height:235px;right:0;top:80px;filter:drop-shadow(0 0 18px #ff2a2a)}
+.boss .p2{top:262px}
+.boss #foeInfo{width:calc(100% - 16px);background:#1b0508;color:#ffd9a0;border-color:#ffb020}
+.boss #foeInfo .hp{height:15px}.boss #foeInfo .hp i{background:linear-gradient(90deg,#ff2a2a,#ffb020)!important}
+.boss.charging #foe{filter:drop-shadow(0 0 38px #ffe14d) brightness(1.35)}
+#reveal.bossIn h2{font-size:4.5rem;color:#ff4a3d}
+/* big reveal */
+#reveal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:radial-gradient(circle,color-mix(in srgb,var(--rc) 75%,#000) 0,#080a14 75%);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));cursor:pointer}
+#reveal::before{content:"";position:absolute;width:220vmax;height:220vmax;left:calc(50% - 110vmax);top:calc(50% - 110vmax);background:repeating-conic-gradient(color-mix(in srgb,var(--rc) 40%,transparent) 0 8deg,transparent 8deg 20deg);animation:spin 14s linear infinite}
+#reveal>div{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-shadow:0 2px 8px #000;max-height:100%;width:100%;max-width:420px}
+#reveal svg{width:min(70vw,280px);height:min(70vw,280px);filter:drop-shadow(0 0 28px var(--rc));animation:pop .7s}
+#reveal h2{font-size:2.6rem;color:#fff;text-shadow:0 0 18px var(--rc),0 0 36px var(--rc);margin:0}
+/* Divine hatch animation: fly out of egg, circle, land in fight pose — centered in middle of screen */
+#reveal.divine{background:radial-gradient(circle at 50% 50%,#fff09a88 0,#1a1200 40%,#080a14 75%)}
+#reveal.divine>div{gap:12px}
+#reveal.divine .stage{position:relative;width:min(78vw,300px);height:min(78vw,300px);flex-shrink:0;display:grid;place-items:center;margin:0 auto}
+#reveal.divine .egg-wrap{position:absolute;inset:0;display:grid;place-items:center;z-index:1;animation:egg-fade 2.8s ease-out forwards}
+#reveal.divine .egg-wrap svg{width:120px;height:120px;filter:drop-shadow(0 0 20px #fff09a)}
+#reveal.divine .flyer{position:absolute;left:50%;top:50%;width:160px;height:160px;margin:-80px 0 0 -80px;z-index:2;transform-origin:center;animation:divine-circle 2.6s cubic-bezier(.2,.7,.3,1) forwards}
+#reveal.divine .flyer svg{width:100%;height:100%;filter:drop-shadow(0 0 24px #fff09a);animation:none}
+#reveal.divine .landed{opacity:0;transform:scale(.4);width:min(55vw,200px);height:min(55vw,200px);animation:divine-land 1.1s .2s ease-out forwards}
+#reveal.divine .landed svg{width:100%;height:100%;animation:none}
+#reveal.divine .info-block{opacity:0;display:flex;flex-direction:column;align-items:center;gap:6px;animation:fade-up .6s 2.9s ease-out forwards}
+@keyframes egg-fade{0%,35%{opacity:1;transform:scale(1)}55%{opacity:.6;transform:scale(1.08) rotate(-6deg)}100%{opacity:0;transform:scale(.4)}}
+@keyframes divine-circle{
+  0%{transform:scale(.15) translate(0,40px) rotate(-20deg);opacity:0}
+  12%{opacity:1;transform:scale(.45) translate(0,-10px) rotate(10deg)}
+  28%{transform:scale(.7) translate(110px,-40px) rotate(50deg)}
+  45%{transform:scale(.85) translate(40px,-120px) rotate(120deg)}
+  62%{transform:scale(.95) translate(-100px,-70px) rotate(200deg)}
+  78%{transform:scale(1.05) translate(-70px,50px) rotate(280deg)}
+  92%{transform:scale(1.15) translate(10px,10px) rotate(350deg)}
+  100%{transform:scale(1.2) translate(0,0) rotate(360deg)}
+}
+@keyframes divine-land{
+  0%{opacity:0;transform:scale(.5) translateY(30px) rotate(-8deg)}
+  40%{opacity:1;transform:scale(1.25) translateY(-8px) rotate(4deg)}
+  70%{transform:scale(1.05) translateY(4px) rotate(-2deg)}
+  100%{opacity:1;transform:scale(1.12) translateY(0) rotate(0)}
+}
+@keyframes fade-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media(max-width:480px){#me{width:135px;height:135px}#foe{width:115px;height:115px}.boss #foe{width:185px;height:185px}.floor{grid-template-columns:80px minmax(0,1fr) 80px}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+
+/* forest theme */
+body{background:radial-gradient(ellipse at 50% -10%,#5f8f3f 0,transparent 55%),radial-gradient(ellipse at 10% 60%,#1d4a27,transparent 50%),radial-gradient(ellipse at 95% 85%,#2c4f1e,transparent 45%),var(--bg);background-attachment:fixed;min-height:100%}
+main{position:relative;z-index:1}
+#woods{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#woods .side{position:absolute;top:0;width:54px;height:100%;background:var(--hang) repeat-y;opacity:.95}
+#woods .l{left:max(-18px,calc(50% - 440px))}#woods .r{right:max(-18px,calc(50% - 440px));transform:scaleX(-1)}
+#woods .trees{position:absolute;left:0;right:0;bottom:0;height:42%;background:var(--trees) repeat-x bottom/320px 100%;opacity:.5}
+#woods i{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff6a0;box-shadow:0 0 9px 3px #ffe95c;animation:fly 7s ease-in-out infinite alternate}
+@keyframes fly{0%{opacity:.1;transform:translate(0,0)}50%{opacity:1}100%{opacity:.2;transform:translate(30px,-45px)}}
+header{background:linear-gradient(#8b5a2e,#5c3719);border:3px solid #3a2210;border-radius:18px 6px;padding:10px 14px;box-shadow:0 5px 0 #0006,inset 0 2px 0 #fff3}
+h1{color:#ffe9a3;text-shadow:0 3px 0 #2c1807}h2{color:#e4f7a8;text-shadow:0 2px 0 #0007}
+.money{background:#2a1908;border-radius:99px;padding:0 14px}
+.panel{background:linear-gradient(#244a2b,#162f1c);border:3px solid #6b4523;border-radius:22px 8px;box-shadow:0 6px 16px #0007,inset 0 0 0 1px #8fc25c55}
+.panel::before{content:"";height:24px;margin:-14px -12px -6px;background:var(--vine) repeat-x}
+button{background:linear-gradient(#4f8038,#2f5524);border:2px solid #7fb04e;border-radius:14px 5px;box-shadow:0 3px 0 #12260e;text-shadow:0 1px 2px #0008}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #12260e}
+button.main,nav button[aria-current=true]{background:linear-gradient(#ffe58a,#e8a92c);border:2px solid #8a5a12;color:#2b1a00;text-shadow:none}
+nav{background:#3a2411cc;padding:8px;border-radius:8px 20px;border:2px solid #6b4523}
+button.on{background:linear-gradient(#b6ff7a,#4fbf45);color:#08240a;text-shadow:none}
+.card{background:linear-gradient(#1f3b24,#0e2013);border:2px solid var(--rc);color:var(--fg);text-shadow:none}
+.card.sel{background:linear-gradient(#35603a,#183320)}
+.chips button{border-color:var(--rc,#9bd05f)}.chips button.sel{background:var(--gold);color:#2b1a00;text-shadow:none}
+input,select{background:#0e2113;border:2px solid #5c8a3c}
+.machine{border-color:#6b4523;background:linear-gradient(#7a4f2a,#3c240f)}.slot,.core{background:#0e2113}
+.meter{background:#0e2113}.meter i{background:linear-gradient(90deg,#8fe052,#ffd45c)}
+/* nest of eggs */
+.view.multi{height:auto;min-height:230px;grid-template-columns:repeat(5,minmax(0,1fr));align-content:center;gap:6px;background:none}
+.view.multi.few{grid-template-columns:repeat(var(--n),minmax(0,150px));justify-content:center}
+.cell{border-radius:14px;border:2px solid var(--c,#6b4523);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c,#6b4523) 45%,transparent),#0e2113 75%);padding:4px 1px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;font-size:.62rem;line-height:1.25;overflow-wrap:anywhere}
+.cell b{font-size:.56rem;letter-spacing:-.02em;white-space:nowrap}
+.view.multi .cell svg{width:100%;height:auto;aspect-ratio:1}
+.cell.shake svg{animation:wob .35s ease-in-out infinite}
+.cell.born{box-shadow:0 0 12px var(--c)}.view.multi .cell.born svg{animation:pop .5s ease-out}
+/* battle effects */
+.arena{border-color:#4a2c12;background:var(--scene) bottom/100% 70% no-repeat,linear-gradient(#a8e0ff 0 40%,#7cc455 40%,#4c8f35)}
+.arena.boss{border-color:var(--glow);background:radial-gradient(circle at 70% 30%,color-mix(in srgb,var(--glow) 55%,transparent),transparent 55%),var(--scene) bottom/100% 65% no-repeat,linear-gradient(var(--sky) 0 55%,var(--glow) 55% 57%,var(--soil) 57%);box-shadow:0 0 26px var(--glow)}
+.boss .pad{background:#0006;box-shadow:0 0 18px var(--glow)}
+.boss #foe{filter:drop-shadow(0 0 16px var(--glow))}.boss #foeInfo{border-color:var(--glow)}
+.fx{position:absolute;pointer-events:none;z-index:5}
+.dmg{font:800 1.7rem var(--body);color:#fff;-webkit-text-stroke:5px #2a0a0a;paint-order:stroke fill;white-space:nowrap}
+.dmg.crit{font-size:2.4rem;color:#ffe14d}.dmg.heal{color:#8dff7a}
+.info{z-index:6}
+.floor{grid-template-columns:115px minmax(0,1fr) 115px;min-height:200px}.floor svg{height:190px}
+@media(max-width:480px){.floor{grid-template-columns:90px minmax(0,1fr) 90px}.floor svg{height:165px}.view.multi{gap:4px}}
+.stat{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.stat span{color:#fff;border-radius:5px;padding:0 5px;font-size:.65rem}
+.rage{height:6px;border-radius:3px;background:#555;overflow:hidden;margin-top:3px}.rage i{display:block;height:100%;background:linear-gradient(90deg,#ff7a00,#ffe14d);transition:width .4s}
+button.ult.ready{background:linear-gradient(90deg,#ff3d00,#ffd23a,#ff3d00);background-size:200%;color:#220800;border-color:#fff3a0;text-shadow:none;animation:ready 1s linear infinite;font-size:1.15rem}
+@keyframes ready{to{background-position:-200% 0}}
+nav{grid-template-columns:repeat(6,1fr);font-size:.8rem}
+#login{position:relative;z-index:1;max-width:420px;margin:auto;padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#login h1{text-align:center;font-size:2.6rem}
+textarea{width:100%;min-height:110px;background:#0e2113;color:var(--fg);border:2px solid #5c8a3c;border-radius:8px;padding:8px;font:12px/1.4 monospace;resize:vertical}
+.check{display:flex;gap:8px;align-items:center}.check input{width:auto}
+.who{display:flex;gap:8px;align-items:center}
+/* gamble wheel */
+.wheelbox{position:relative;width:min(80vw,300px);aspect-ratio:1;margin:8px auto}
+.wheel{width:100%;height:100%;border-radius:50%;border:6px solid #ffd45c;background:repeating-conic-gradient(from 0deg,#d62839 0 10deg,#1fae55 10deg 20deg);box-shadow:0 0 22px #000a,inset 0 0 18px #0008}
+.wheel.spin{transition:transform 4.2s cubic-bezier(.12,.6,.1,1)}
+.wheelbox::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:radial-gradient(#fff3b0,#e8a92c);border:4px solid #5e371f}
+.ptr{position:absolute;left:50%;top:-8px;transform:translateX(-50%);border:15px solid transparent;border-top:28px solid #fff;z-index:2;filter:drop-shadow(0 2px 2px #000)}
+button.gr{background:linear-gradient(#e84a5a,#a81626);border-color:#ffb3bb}
+button.gg{background:linear-gradient(#3fd072,#13823a);border-color:#b6ffd0}
+button.pickd{outline:4px solid var(--gold);outline-offset:2px}
+.dot{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid #fff}
+span.dot.gr{background:#d62839}span.dot.gg{background:#1fae55}
+/* training dojo */
+.arena.dojo{height:270px;border-color:#3a2210;background:radial-gradient(circle at 50% 30%,#7a5430,transparent 65%),linear-gradient(#4a2e17 0 66%,#7a4a24 66% 70%,#3c240f 70%)}
+.dojo #tme{left:6%;bottom:14px;width:160px;height:160px;z-index:2}
+.dojo #tme.lunge{transform:translate(90px,-12px) rotate(8deg)}
+.dojo #bag{right:14%;top:16px;width:105px;height:210px;transform-origin:50% 0}
+.dojo #bag.swing{animation:swing .7s ease-out}
+@keyframes swing{20%{transform:rotate(-26deg)}55%{transform:rotate(14deg)}80%{transform:rotate(-6deg)}}
+.tbar{position:relative;height:38px;border-radius:19px;background:#0e2113;border:2px solid #5c8a3c;overflow:hidden}
+.tbar .zone{position:absolute;top:0;bottom:0;background:#2fae6299;font-style:normal}
+.tbar .zone b{position:absolute;left:32.5%;width:35%;top:0;bottom:0;background:#ffd45c}
+.tbar #mk{position:absolute;top:0;bottom:0;width:6px;left:0;background:#fff;box-shadow:0 0 10px #fff}
+/* casino, hatching, mining, advent */
+.view{position:relative}
+.reels,.advgrid,.coinbox,.wheelbox,.table{position:relative}
+.spk{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:6}
+.view.boom::after{content:"";position:absolute;inset:-6px;border-radius:16px;background:radial-gradient(circle,#fff 0,var(--rc) 40%,transparent 72%);animation:boom .7s ease-out forwards;pointer-events:none}
+@keyframes boom{from{opacity:1}to{opacity:0}}
+.view.hot svg,.cell.hot svg{animation:wob .12s ease-in-out infinite!important;filter:drop-shadow(0 0 22px #fff6a0)}
+.wheelbox{margin:24px auto}
+.wheelbox::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:repeating-conic-gradient(#ffe14d 0 4deg,#6a4a10 4deg 10deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px))}
+.wheelbox.spinning::before{animation:blink .25s steps(2) infinite}
+@keyframes blink{50%{filter:brightness(.4) hue-rotate(40deg)}}
+.table{display:grid;gap:10px;background:radial-gradient(ellipse at 50% 40%,#1f7a45,#0d3d22);border:4px solid #5e371f;border-radius:20px;padding:12px;box-shadow:inset 0 0 30px #0008}
+.hand{display:flex;gap:6px;justify-content:center;min-height:92px;flex-wrap:wrap}
+.pc{width:60px;height:86px;border-radius:8px;background:#fff;color:#20202c;border:2px solid #20202c;display:grid;place-items:center;font:800 1.2rem var(--body);line-height:1;padding:4px;box-shadow:0 3px 6px #0006}
+.pc span{font-size:1.6rem}.pc.rd{color:#d62839}.pc.back{background:repeating-linear-gradient(45deg,#c8283c 0 6px,#8a1424 6px 12px);border-color:#fff}.pc.ghost{opacity:.2}
+.pc.deal{animation:deal .4s ease-out}
+@keyframes deal{from{transform:translate(120px,-90px) rotate(30deg) scale(.5);opacity:0}}
+.reels{display:flex;gap:8px;justify-content:center;background:linear-gradient(#7a4f2a,#3c240f);padding:14px;border-radius:16px;border:4px solid #ffd45c}
+.reel{width:30%;max-width:100px;aspect-ratio:1;display:grid;place-items:center;background:#fff;border-radius:12px;font-size:3rem;border:3px solid #20202c;box-shadow:inset 0 0 12px #0006}
+.reel.spinning{filter:blur(1.5px);animation:rjit .09s linear infinite}
+@keyframes rjit{50%{transform:translateY(5px)}}
+.dicebar{position:relative;height:30px;border-radius:15px;background:#8a1f2c;overflow:hidden;border:2px solid #fff3}
+.dicebar .win{position:absolute;top:0;bottom:0;background:#2fae62}
+.dicebar .pin{position:absolute;top:-2px;bottom:-2px;width:6px;background:#fff;box-shadow:0 0 8px #fff;margin-left:-3px;animation:pinin .4s}
+@keyframes pinin{from{transform:scaleY(3);opacity:0}}
+.bigroll{font:700 3.4rem var(--disp);color:#ffe27a}
+.coinbox{perspective:600px;height:170px;display:grid;place-items:center}
+.coin{width:120px;height:120px;transform-style:preserve-3d;position:relative}
+.cf{position:absolute;inset:0;border-radius:50%;background:radial-gradient(#fff3b0,#e8a92c);border:6px solid #8a5a12;display:grid;place-items:center;font:700 3rem var(--disp);color:#5e371f;backface-visibility:hidden}
+.cb{transform:rotateX(180deg)}
+.arena.mineArena{height:300px;border-color:#2a2430;background:radial-gradient(circle at 50% 45%,#4a4a5e,transparent 65%),linear-gradient(#15131c 0 72%,#2c2530 72%)}
+.mrock{position:absolute;left:50%;top:50%;width:190px;height:190px;transform:translate(-50%,-42%);cursor:pointer}.mrock svg{width:100%;height:100%;display:block}.mrock.rubble{cursor:default}
+.pick{position:absolute;left:12%;top:6%;width:130px;height:130px;transform:rotate(-70deg);transform-origin:22% 88%;z-index:3;pointer-events:none}.pick svg{width:100%;height:100%}
+.advgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.door{aspect-ratio:.8;display:grid;place-items:center;gap:0;padding:4px;font-size:1.3rem}
+.door b{font:700 1.4rem var(--disp)}.door small{color:inherit;font-size:.6rem;font-weight:800}
+.door.ready{background:linear-gradient(#ffe58a,#e8a92c);color:#3a1200;animation:glowp 1.2s ease-in-out infinite}
+.door.open{background:linear-gradient(#2fae62,#0e5a30)}.door.locked{background:linear-gradient(#3a4a5a,#1a2430);opacity:.7}
+@keyframes glowp{50%{box-shadow:0 0 18px #ffe27a,0 3px 0 #12260e}}
+nav{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+
+/* christmas theme */
+:root{--bg:#0b1d2e;--panel:#163a2a;--line:#c9344a;--gold:#ffe27a}
+body{background:radial-gradient(ellipse at 50% -10%,#2a5a7a 0,transparent 55%),radial-gradient(ellipse at 10% 60%,#123d2a,transparent 50%),radial-gradient(ellipse at 95% 85%,#4a1020,transparent 45%),#0b1d2e;background-attachment:fixed}
+header{background:linear-gradient(#c8283c,#8a1424);border:3px solid #fff;border-radius:18px 6px;box-shadow:0 5px 0 #0006,inset 0 -8px 0 #ffffffd0,0 0 0 4px #c8283c}
+h1{color:#fff;text-shadow:0 3px 0 #5a0a14,0 0 14px #ff9aa8}h1::after{content:" 🎄"}
+h2{color:#fff3c4;text-shadow:0 2px 0 #0007}
+.money{background:#4a0a14;color:#ffe27a;border:2px solid #fff3}
+.panel{background:linear-gradient(#17482f,#0e2a1d);border:3px solid #c8283c;border-radius:22px 8px;box-shadow:0 6px 16px #0007,inset 0 0 0 2px #fff3}
+nav{background:#6a0f1e99;border:2px solid #fff3}
+button{background:linear-gradient(#e8445a,#a81830);border:2px solid #ffc0c8;box-shadow:0 3px 0 #4a0810}
+button.main,nav button[aria-current=true]{background:linear-gradient(#fff2a0,#f0b020);border:2px solid #a8680a;color:#3a1200;text-shadow:none}
+button.on{background:linear-gradient(#b6ff7a,#4fbf45);color:#08240a}
+.meter i{background:linear-gradient(90deg,#e8445a,#ffe27a,#3fd072)}
+#woods i{top:-12px;width:7px;height:7px;background:#fff;box-shadow:0 0 6px #fff;animation:snow linear infinite}
+@keyframes snow{from{transform:translate(0,0)}50%{transform:translate(25px,55vh)}to{transform:translate(-15px,108vh)}}
+#woods .lights{position:absolute;top:0;left:0;right:0;height:30px;background:var(--lights) repeat-x center top/120px 30px;animation:twinkle 1.6s steps(2) infinite}
+@keyframes twinkle{50%{filter:hue-rotate(120deg) brightness(.85)}}
+
+</style>
+<div id="woods" aria-hidden="true"></div>
+<div id="login" hidden></div>
+<main hidden>
+<header><h1>Dragon Egg Hatchery</h1><div class="money" id="money"></div><span class="who"><button id="mute"></button><button id="signout">Sign out</button></span></header>
+<nav id="nav"></nav>
+<div id="screen" class="screen" aria-live="polite"></div>
+</main>
+<div id="reveal" hidden></div>
+<script>
+const R=[
+["Common","#b9c2cf",48,10,25,15,"Pebble:Boulder Roll:4,Moss:Spore Burst:5,Biscuit:Crumb Crash:0,Dusty:Dust Devil:3,Clover:Lucky Breeze:7,Soot:Smoke Bomb:1,Mudpup:Mud Slide:4,Sparky:Static Pop:3,Chili:Hot Hiccup:1,Pip:Tiny Fury:0,Nibbles:Snack Attack:0,Wisp:Puff Dash:3,Rusty:Rust Storm:4,Twig:Branch Smack:5,Bubbles:Pop Pop:2"],
+["Uncommon","#5fd97a",25,30,60,35,"Fern:Frond Whip:5,Thistle:Needle Storm:0,Jade:Gem Guard:4,Sprout:Overgrowth:7,Bramble:Thorn Prison:5,Mintwing:Fresh Frost:2,Cinder:Coal Cannon:1,Gale:Whirlwind:3,Viper:Fang Frenzy:5,Cobalt:Iron Tail:0,Copper:Penny Pinch:0,Maple:Leaf Storm:5,Sapphy:Blue Flash:2,Rumble:Rock Roll:4,Zippy:Zip Zap:3"],
+["Rare","#48a9ff",14,75,150,80,"Tidewing:Riptide:3,Frostbite:Deep Freeze:2,Skyfin:Sky Dive:0,Ripple:Healing Rain:7,Glacier:Avalanche:2,Bluebolt:Blue Lightning:3,Coralis:Reef Wall:4,Magmar:Magma Surge:1,Echo:Sonic Shriek:6,Quartz:Crystal Cage:4,Stormcaller:Thunder Call:3,Emberwing:Ember Rain:1,Frostfeather:Ice Wings:2,Terrashell:Shell Shield:4,Mirage:Illusion Slash:6"],
+["Epic","#bd75ff",8,200,400,200,"Nightfang:Midnight Feast:6,Hexscale:Wicked Hex:5,Stormclaw:Tempest Talons:3,Vortex:Singularity:8,Duskrender:Twilight Rend:6,Amethyx:Violet Prism:7,Wraithe:Soul Harvest:6,Pyrelord:Funeral Pyre:1,Voltara:Plasma Lance:3,Eclipsor:Total Eclipse:6,Thornlord:Thorn Empire:5,Cycloneon:Cyclone Crush:3,Magmaheart:Heart of Lava:1,Bonecrown:Bone Prison:6"],
+["Legendary","#ffb020",3.5,600,1200,600,"Sunforge:Forge of the Sun:1,Goldmaw:Treasure Chomp:0,Emberking:Royal Inferno:1,Titanhorn:Mountain Charge:4,Solaris:Solar Flare:7,Auric:Golden Aegis:4,Thunderax:God Hammer:3,Winterfang:Eternal Winter:2,Warbringer:Last Stand:0,Aurelion:Golden Dawn:7,Dragonlord:Lord's Decree:0,Stormking:Storm Throne:3,Glacius:Glacial Wrath:2,Verdantis:Wild Hunt:5"],
+["Mythic","#ff4d6d",1.1,2000,4000,2000,"Bloodmoon:Crimson Eclipse:6,Infernus:Hell Gate:1,Doomwing:Wings of Doom:0,Ragnarok:World Ender:3,Hellspire:Spire of Agony:5,Crimsonlord:Blood Throne:6,Basilisk:Stone Gaze:5,Kraken:Abyss Grip:2,Nightmare:Dream Eater:6,Tyrant:Tyrant's Wrath:0,Sandstorm:Desert Doom:4,Plaguebearer:Black Death:5"],
+["Divine","#fff09a",0.3,6000,9000,6000,"Seraphax:Seraph Choir:7,Dawnbringer:First Light:7,Halowing:Halo Cutter:7,Lumen:Pure Radiance:7,Valkyra:Valkyrie Spear:0,Elysia:Garden of Life:7,Archangel:Heaven's Gate:7,Cherubim:Wings of Mercy:7,Solarius:Sun Throne:7"],
+["Celestial","#7d8cff",0.08,14000,20000,16000,"Nebulon:Nebula Veil:8,Starweaver:Constellation:8,Aurora Rex:Northern Lights:2,Moonsovereign:Lunar Judgement:6,Orionis:Hunter Arrow:3,Zenith:Highest Heaven:7,Galaxia:Spiral Arm:8,Cometail:Comet Crash:3,Stardust:Wishing Star:7"],
+["Cosmic","#ff63f2",0.018,35000,50000,45000,"Galaxion:Galaxy Spin:8,Supernova:Star Death:1,Event Horizon:No Escape:8,Quasar:Quasar Beam:3,Paradox:Time Loop:8,Oblivion:Total Erase:6,Voidmaw:Maw of Space:8,Pulsar:Pulse Strike:3,Darkmatter:Unseen Force:6"],
+["Secret","#4dffe9",0.002,100000,150000,150000,"The Void Eternal:Endless Night:6,Starbreaker:Shatter the Stars:8,Cosmos:Big Bang:8,The First Flame:Origin Fire:1,Leviathan Prime:Ocean of Ages:2,Glitch:Reality Error:8,Whisper:Silent Scream:6,Mirror Self:Reflection:8"],
+["Forbidden","#a100ff",0.0006,300000,450000,500000,"Taboo:Forbidden Rite:6,Sealbreaker:Chains Shatter:5,Nullfang:Void Bite:6,Hexarch:Banned Hex:5,Ruinwing:Ruin Cascade:8,Blackmitre:Dark Edict:6"],
+["Primordial","#39ff14",0.0002,800000,1200000,1500000,"Genesis:First Spark:7,Titanus Prime:World Tremor:4,Chaosmaw:Primal Chaos:1,Abyssal One:Deep Beginning:2,Eonwing:Age of Wings:3,Terraclaw:Continental Crush:4"],
+["Eternal","#ffffff",0.00007,2000000,3000000,5000000,"Everlight:Undying Dawn:7,Timekeeper:Hourglass Break:8,Foreverfang:Endless Bite:6,Perpetua:Loop of Life:7,Chronarch:Temporal Crown:8"],
+["Omnipotent","#ff7a00",0.00002,5000000,8000000,15000000,"Almighty:All Power:8,Omegadrake:Omega Strike:3,Alphaprime:Alpha Beam:7,Godwyrm:Divine Authority:7,Infinity:Infinite Roar:8"],
+["Admin","#ff2200",0.00001,25000000,25000000,50000000,"Excuse:NO EXCUSES INFERNO:9"]
+].map(a=>{const e=a[6].split(",").map(x=>x.split(":"));return{n:a[0],c:a[1],p:a[2],lo:a[3],hi:a[4],s:a[5],names:e.map(x=>x[0]),sig:e.map(x=>x[1]),sty:e.map(x=>+x[2])}});
+const ADMIN=R.length-1,PASS="280514",MAXLV=100,BATTLE_CAP=25;
+const M=(n,t,a,dm=0,acc=1,hits=1,uses=0,fx={})=>({n,t,a,dm,acc,hits,uses,fx});
+const STYLES=[
+{n:"Brawler",c:"#ffd23a",m:[M("Claw","Always hits","claw",1),M("Double Slash","Hits twice","claw",.68,.95,2),M("Headbutt","Huge, may stun","roar",2,.8,1,3,{stun:.35}),M("Battle Cry","+40% damage, 3 turns","buff",0,1,1,2,{boost:3})],ult:{stun:1}},
+{n:"Pyro",c:"#ff6a1a",m:[M("Ember Bite","Always hits","claw",1),M("Flame Breath","Burns the enemy","fire",1.15,.9,1,0,{burn:3}),M("Fireball","Huge blast","blast",2.2,.75,1,3,{burn:2}),M("Kindle","Heal 25% and power up","heal",0,1,1,2,{heal:.25,boost:2})],ult:{burn:4}},
+{n:"Frost",c:"#8fe8ff",m:[M("Ice Claw","Always hits","claw",1),M("Frost Breath","May freeze","ice",1.15,.9,1,0,{stun:.22}),M("Blizzard","Hits 4 times","ice",.55,.85,4,3),M("Ice Armor","Block damage, 2 turns","shield",0,1,1,2,{shield:2,heal:.1})],ult:{stun:1}},
+{n:"Storm",c:"#ffe94d",m:[M("Zap","Always hits","bolt",1),M("Chain Spark","Hits 3 times","bolt",.5,.9,3),M("Thunderbolt","Massive, can miss","bolt",2.7,.65,1,3,{stun:.2}),M("Overcharge","+40% damage, heal 20%","buff",0,1,1,2,{boost:3,heal:.2})],ult:{boost:2}},
+{n:"Guardian",c:"#c9a46a",m:[M("Tail Whack","Always hits","claw",1),M("Rock Slam","Heavy hit","meteor",1.4,.85),M("Earthquake","May stun","roar",1.8,.9,1,3,{stun:.4}),M("Stone Wall","Block damage and heal","shield",0,1,1,3,{shield:2,heal:.2})],ult:{shield:3}},
+{n:"Venom",c:"#a6ff3d",m:[M("Fang","Always hits","claw",1),M("Toxic Spit","Stacking poison","blast",.9,.95,1,0,{poison:1}),M("Plague Cloud","Triple poison","blast",1.2,.9,1,3,{poison:3}),M("Shed Skin","Heal 40%","heal",0,1,1,2,{heal:.4})],ult:{poison:5}},
+{n:"Shadow",c:"#b04dff",m:[M("Shadow Claw","Steals a little HP","claw",.95,1,1,0,{leech:.15}),M("Drain","Steals HP","drain",1.05,.9,1,0,{leech:.5}),M("Nightmare","Huge and steals HP","drain",2,.8,1,3,{leech:.35}),M("Vanish","Block damage, 2 turns","shield",0,1,1,2,{shield:2,boost:2})],ult:{leech:.5}},
+{n:"Holy",c:"#fff3a0",m:[M("Light Peck","Always hits","claw",1),M("Sun Ray","Strong beam","beam",1.35,.9),M("Judgement","Giant beam","beam",2.4,.75,1,2),M("Blessing","Heal 45%","heal",0,1,1,3,{heal:.45})],ult:{heal:.35}},
+{n:"Cosmic",c:"#d58cff",m:[M("Star Swipe","Always hits","claw",1.05),M("Meteor Shower","Hits 5 times","meteor",.36,.85,5),M("Black Hole","Enormous","drain",2.8,.7,1,2),M("Time Warp","Stops enemy, heals","buff",0,1,1,2,{stun:1,heal:.2})],ult:{stun:1}},
+{n:"Inferno King",c:"#ff3300",m:[M("Fire Breath","Burns, never misses","fire",1.6,1,1,0,{burn:3}),M("Hellfire Storm","Hits 5 times","meteor",.6,.95,5),M("Excuse Blaze","Total destruction","fire",3.2,1,1,4,{burn:4}),M("Phoenix Heart","Heal 60% and shield","heal",0,1,1,3,{heal:.6,shield:2})],ult:{burn:5,heal:.3}}];
+const CSTY=[5,6,2,4,8,3,2,4],CSIG=["Mushroom Mayhem","Spooky Surprise","Tentacle Tsunami","Prickle Panic","Moonbeam Swoop","Turbo Drill","Snowball Siege","Crystal Crusher"];
+const styleOf=d=>STYLES[d.c>=0?CSTY[d.c]:R[d.r].sty[d.k]],sigOf=d=>d.c>=0?CSIG[d.c]:R[d.r].sig[d.k];
+const EL=[{n:"Fire",beats:1},{n:"Leaf",beats:2},{n:"Water",beats:0}];
+const MUT=[{n:"",p:1,v:1},{n:"Shiny",p:1.5,v:2,c:.05},{n:"Golden",p:2,v:5,c:.012},{n:"Rainbow",p:3,v:12,c:.002}];
+const CRIT=["Shroomle","Wisplet","Bubbloon","Cactling","Moonowl","Gearbug","Snowpuff","Pebblit"];
+const UP=[{n:"Power",d:"Your fighters get 10% stronger per level",base:500,max:50},{n:"Luck",d:"Better odds for Rare and above, and more mutations",base:1000,max:25},{n:"Money",d:"15% more cash from battles and sales per level",base:800,max:30},{n:"Speed",d:"Faster hatching and auto roll",base:1500,max:5},{n:"Defense",d:"Your fighters get 10% more health per level",base:600,max:50}];
+const COS={
+skin:{n:"Colors",items:[["midnight","Midnight",2500],["sakura","Sakura",2500],["ice","Ice",3000],["lava","Lava",4000],["gold","Solid gold",15000]]},
+hat:{n:"Hats",items:[["party","Party hat",300],["flower","Flower",400],["wizard","Wizard hat",1500],["halo","Halo",3000],["crown","Crown",5000]]},
+face:{n:"Glasses",items:[["shades","Cool shades",800],["round","Round glasses",600]]},
+neck:{n:"Neck",items:[["bow","Bow tie",400],["scarf","Scarf",700],["chain","Gold chain",2000]]},
+aura:{n:"Auras",items:[["sparkle","Sparkles",4000],["flames","Flames",6000],["ring","Rainbow ring",10000]]}};
+const $=id=>document.getElementById(id),KEY="dragon-hatchery-v1";
+const rand=(a,b)=>Math.floor(a+Math.random()*(b-a+1)),pick=a=>a[rand(0,a.length-1)],num=n=>Math.round(n).toLocaleString("en-US"),cash=n=>"$"+num(n);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const fresh=()=>({v:4,pick:0,mineReady:0,mined:0,ores:Array(10).fill(0),adv:{y:0,d:[]},advOpen:false,money:500,dragons:[],found:R.map(()=>0),hatched:0,id:1,wins:0,streak:0,sold:0,earned:0,mute:false,slots:1,up:[0,0,0,0,0],owned:[],autoSell:0,beaten:[],floor:1,quests:[],qdone:0,codes:[]});
+let S=fresh();
+function load(d){
+ const n=(v,f)=>Number.isFinite(+v)?+v:f,o=fresh(),ver=n(d.v,0),fix=r=>{r=+r;if(ver<3&&r===6)return 9;if(ver<4&&r===10)return ADMIN;return r};
+ for(const k of["floor","qdone","money","hatched","id","wins","streak","sold","earned","slots","autoSell"])o[k]=n(d[k],o[k]);
+ o.mute=!!d.mute;(d.found||[]).forEach((c,i)=>{const j=fix(i);if(R[j])o.found[j]=n(c,0)});
+ o.quests=(Array.isArray(d.quests)?d.quests:[]).filter(q=>q&&["hatch","win","sell","fuse","train"].includes(q.t)).slice(0,3).map(q=>({t:q.t,need:n(q.need,1),have:n(q.have,0),reward:n(q.reward,100)}));
+ o.beaten=(d.beaten||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<20);
+ o.codes=Array.isArray(d.codes)?d.codes.filter(c=>typeof c==="string").slice(0,50):[];
+ o.slots=Math.min(25,Math.max(1,Math.round(o.slots)));
+ o.pick=Math.min(MP.length-1,Math.max(0,Math.round(n(d.pick,0))));o.mineReady=n(d.mineReady,0);o.mined=n(d.mined,0);
+ o.ores=ORE.map((_,i)=>n(d.ores&&d.ores[i],0));o.advOpen=!!d.advOpen;
+ o.adv={y:n(d.adv&&d.adv.y,0),d:d.adv&&Array.isArray(d.adv.d)?d.adv.d.filter(x=>Number.isInteger(x)&&x>=1&&x<=25):[]};
+ o.up=o.up.map((_,i)=>n(d.up&&d.up[i],0));
+ o.owned=(d.owned||[]).filter(x=>Object.values(COS).some(g=>g.items.some(i=>i[0]===x)));
+ o.dragons=d.dragons.filter(x=>x&&R[fix(x.r)]).map(x=>{const r=fix(x.r),cos={};for(const s in COS)if(x.cos&&o.owned.includes(x.cos[s]))cos[s]=x.cos[s];
+  return{id:n(x.id,o.id++),r,k:R[r].names[x.k]?+x.k:0,c:CRIT[x.c]&&r!==R.length-1?+x.c:-1,m:MUT[x.m]?+x.m:0,power:n(x.power,R[r].lo),el:EL[x.el]?+x.el:rand(0,2),lv:Math.min(MAXLV,Math.max(1,n(x.lv,1))),xp:n(x.xp,0),txp:n(x.txp,0),cos}});
+ return o}
+const mem={};let stored=true;
+const sget=k=>{try{return localStorage.getItem(k)}catch(e){stored=false;return mem[k]??null}};
+const sset=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(e){stored=false}};
+const ACC="dragon-accounts",SES="dragon-session",saveKey=u=>KEY+":u:"+u;
+const parse=t=>{try{return JSON.parse(t)}catch(e){return null}};
+const accounts=()=>Object.assign(Object.create(null),parse(sget(ACC))||{});
+let user=null;
+const save=()=>{if(user)sset(saveKey(user),JSON.stringify(S))};
+const valid=d=>d&&typeof d==="object"&&Array.isArray(d.dragons);
+function hashPw(p,salt){let a=2166136261,b=5381;const t=salt+"|"+p;for(let n=0;n<2000;n++)for(let i=0;i<t.length;i++){const c=t.charCodeAt(i)+n;a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)^c)>>>0}return a.toString(36)+"."+b.toString(36)}
+let ac;
+function beep(notes,type="square"){if(S.mute)return;try{ac=ac||new AudioContext();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.17)})}catch(e){}}
+let uid=0;
+const uri=(w,h,b)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'>${b}</svg>`)}")`;
+const leaf=(x,y,a,s=1,f="#6fbf3f")=>`<g transform='translate(${x} ${y}) rotate(${a}) scale(${s})'><path d='M0 0Q7 -9 18 0Q7 9 0 0Z' fill='${f}'/><path d='M1 0H14' stroke='#2f6a22' stroke-width='1'/></g>`;
+function forest(){
+ const css=document.documentElement.style;
+ css.setProperty("--vine",uri(120,24,`<path d='M0 8Q30 20 60 8T120 8' fill='none' stroke='#5a7a2a' stroke-width='3'/>${leaf(14,12,70,.7)}${leaf(34,13,115,.6,"#97d455")}${leaf(62,8,50,.6)}${leaf(88,5,100,.8,"#4f9c34")}${leaf(106,5,60,.55,"#97d455")}<circle cx='48' cy='16' r='3' fill='#ff8fb8'/>`));
+ css.setProperty("--hang",uri(54,240,`<path d='M27 0Q48 40 27 80T27 160T27 240' fill='none' stroke='#4d6f25' stroke-width='5'/><path d='M27 0Q6 60 27 120T27 240' fill='none' stroke='#6c8f32' stroke-width='2.5'/>${[10,45,80,115,150,185,220].map((y,i)=>leaf(27,y,i%2?25:155,1.15,["#6fbf3f","#4f9c34","#97d455"][i%3])).join("")}<circle cx='38' cy='63' r='4' fill='#ff8fb8'/><circle cx='15' cy='178' r='4' fill='#ffe36e'/>`));
+ css.setProperty("--trees",uri(320,200,[[30,70],[85,20],[150,90],[205,40],[275,65]].map(([x,y])=>`<path d='M${x} ${y}L${x+38} ${y+65}H${x+20}L${x+48} ${y+112}H${x+8}V200H${x-8}V${y+112}H${x-48}L${x-20} ${y+65}H${x-38}Z' fill='#071409'/>`).join("")));
+ css.setProperty("--scene",uri(400,200,[10,55,105,170,235,300,345,392].map((x,i)=>`<path d='M${x} ${14+(i%3)*18}L${x+30} 100H${x-30}Z' fill='#1f5a2c' opacity='.55'/>`).join("")+[30,120,215,330].map((x,i)=>`<path d='M${x} 190l-5-14M${x} 190v-18M${x} 190l6-13' stroke='#2f6a22' stroke-width='2'/>`).join("")));
+ $("woods").innerHTML='<div class="trees"></div><div class="side l"></div><div class="side r"></div>'+Array.from({length:14},(_,i)=>`<i style="left:${rand(3,95)}%;top:${rand(8,92)}%;animation-delay:-${i*.7}s"></i>`).join("");
+}
+const SKIN={midnight:"#3b3f8f",sakura:"#ff9fc4",ice:"#a8ecff",lava:"#e8461e",gold:"#ffcc22"};
+const star=(x,y,s,f)=>`<path d="M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}Z" fill="${f}"/>`;
+function paintDefs(r,m,cos){
+ const id="g"+(++uid);let c=SKIN[cos.skin]||R[r].c;
+ if(!cos.skin&&m===2)c="#ffc400";
+ const stops=!cos.skin&&m===3?["#ff5a5a","#ffd93d","#4ddb6e","#48a9ff","#bd75ff"]:[`color-mix(in srgb,${c} 65%,#fff)`,c,`color-mix(in srgb,${c} ${r>=7?35:62}%,#14082a)`];
+ return{c,f:`url(#${id})`,defs:`<defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1">${stops.map((s,i)=>`<stop offset="${i/(stops.length-1)}" style="stop-color:${s}"/>`).join("")}</linearGradient></defs>`}}
+function auraArt(a){
+ if(a==="flames")return [15,45,75,105,135,165].map((x,i)=>`<path d="M${x} 195Q${x-18} 165 ${x+4} ${130+(i%2)*25}Q${x+2} 165 ${x+22} 160Q${x+28} 185 ${x+15} 195Z" fill="${i%2?"#ffb020":"#ff4d2e"}" opacity=".85"/>`).join("");
+ if(a==="ring")return ["#ff5a5a","#ffd93d","#4ddb6e","#48a9ff","#bd75ff"].map((c,i)=>`<circle cx="100" cy="105" r="${96-i*4}" fill="none" stroke="${c}" stroke-width="4" opacity=".8"/>`).join("");
+ return ""}
+const sparks=f=>[[22,50,13],[178,60,10],[30,150,8],[172,135,14],[150,22,8]].map(a=>star(...a,f)).join("");
+function wear(cos,hy){
+ let o="";const h=cos.hat,top=hy-34;
+ if(cos.face==="shades")o+=`<path d="M66 ${hy-13}H134V${hy-8}Q132 ${hy+7} 117 ${hy+7}Q104 ${hy+7} 102 ${hy-7}H98Q96 ${hy+7} 83 ${hy+7}Q68 ${hy+7} 66 ${hy-8}Z" fill="#101018"/><path d="M73 ${hy-8}l9 0-8 9zM108 ${hy-8}l9 0-8 9z" fill="#fff" opacity=".5"/>`;
+ if(cos.face==="round")o+=`<g fill="none" stroke="#2a1c0c" stroke-width="3.5"><circle cx="83" cy="${hy-4}" r="14"/><circle cx="117" cy="${hy-4}" r="14"/><path d="M97 ${hy-4}h6"/></g>`;
+ if(cos.neck==="bow")o+=`<path d="M100 ${hy+38}l-22-11v22zM100 ${hy+38}l22-11v22z" fill="#e5283c" stroke="#5a0a14" stroke-width="2"/><circle cx="100" cy="${hy+38}" r="5" fill="#ff6b7a"/>`;
+ if(cos.neck==="scarf")o+=`<path d="M70 ${hy+25}Q100 ${hy+48} 130 ${hy+25}L132 ${hy+37}Q100 ${hy+62} 68 ${hy+37}ZM112 ${hy+44}l16 28-18 3-8-27z" fill="#2fae9a" stroke="#0c4a40" stroke-width="2"/>`;
+ if(cos.neck==="chain")o+=`<path d="M72 ${hy+28}Q100 ${hy+68} 128 ${hy+28}" fill="none" stroke="#ffd23a" stroke-width="6" stroke-dasharray="7 2"/><circle cx="100" cy="${hy+50}" r="9" fill="#ffd23a" stroke="#8a6200" stroke-width="3"/>`;
+ if(h==="party")o+=`<path d="M80 ${top+8}L100 ${top-34}L120 ${top+8}Z" fill="#ff4fa0" stroke="#fff" stroke-width="3"/><circle cx="100" cy="${top-34}" r="7" fill="#ffe14d"/>`;
+ if(h==="crown")o+=`<path d="M75 ${top+8}V${top-20}L88 ${top-6}L100 ${top-28}L112 ${top-6}L125 ${top-20}V${top+8}Z" fill="#ffd23a" stroke="#8a6200" stroke-width="3"/><circle cx="100" cy="${top-3}" r="5" fill="#e5283c"/>`;
+ if(h==="wizard")o+=`<path d="M78 ${top+6}Q95 ${top-20} 94 ${top-38}L112 ${top-30}Q104 ${top-20} 122 ${top+6}Z" fill="#4b36a8"/><ellipse cx="100" cy="${top+7}" rx="34" ry="7" fill="#37277f"/>${star(100,top-12,7,"#ffe14d")}`;
+ if(h==="halo")o+=`<ellipse cx="100" cy="${top-17}" rx="30" ry="8" fill="none" stroke="#fff09a" stroke-width="6"/>`;
+ if(h==="flower")o+=[0,72,144,216,288].map(a=>`<circle cx="${128+9*Math.cos(a*.01745)}" cy="${top+10+9*Math.sin(a*.01745)}" r="7" fill="#ff8fc0"/>`).join("")+`<circle cx="128" cy="${top+10}" r="5" fill="#ffe14d"/>`;
+ return o}
+function eyes(y,r,dx=17){return [100-dx,100+dx].map(x=>`<circle cx="${x}" cy="${y}" r="10" fill="${r>=5?"#ffef5a":"#fff"}" stroke="#10131f" stroke-width="2.5"/><ellipse cx="${x}" cy="${y+1}" rx="${r>=3?3:6}" ry="7.5" fill="#10131f"/><circle cx="${x-3}" cy="${y-3}" r="2.8" fill="#fff"/>`).join("")}
+function dragon(r,k=0,m=0,cos={}){
+ const P=paintDefs(r,m,cos),f=P.f,v=k%3,ac=["#ffd23a","#ff6fae","#5ff0ff","#b6ff5a","#ff8a3d","#c79bff","#ffffff","#ff4d4d","#4d7bff","#2fe0a0"][(k+r)%10],big=k%6>=3,w=18+Math.min(r,7)*5,ln='stroke="#150d28" stroke-width="3" stroke-linejoin="round"';
+ let o=`<svg viewBox="0 0 200 200" aria-hidden="true">${P.defs}`+auraArt(cos.aura);
+ if(r>=4)o+=`<circle cx="100" cy="105" r="90" fill="none" stroke="${P.c}" stroke-width="3" stroke-dasharray="${r>=6?"2 10":"14 12"}" opacity=".7"/>`;
+ if(r>=7)o+=sparks("#fff");
+ const wd=[`M70 120L${30-w*.4} ${75-w}Q${40} ${95} ${15} ${105}Q${40} ${108} ${25} ${135}Q${50} ${125} ${72} 148Z`,`M70 120Q${10} ${40-w} ${14-w*.2} ${70}Q${12} ${120} ${35} ${140}Q${40} ${120} ${72} 148Z`,`M70 120L${35} ${55-w*.6}L${38} ${90}L${8} ${70}L${22} ${112}L${6} ${120}L${40} ${135}L72 148Z`][v];
+ for(const sc of[1,-1]){const t=sc>0?"":'transform="translate(200 0) scale(-1 1)"';
+  o+=`<g ${t}><path d="${wd}" fill="${f}" ${ln}/><path d="${wd}" fill="${ac}" opacity=".6" transform="translate(70 132) scale(.74) translate(-70 -132)"/><path d="M70 125L${24} ${v===1?62:v?72:100}M70 135L${28} 128" stroke="#fff" stroke-width="2.5" opacity=".35" fill="none"/></g>`;
+  if(r>=6)o+=`<g ${t}><path d="M70 150Q20 150 8 185Q40 170 74 168Z" fill="${f}" ${ln}/></g>`}
+ o+=`<path d="M122 168Q180 192 178 142" fill="none" stroke="#150d28" stroke-width="18" stroke-linecap="round"/><path d="M122 168Q180 192 178 142" fill="none" stroke="${P.c}" stroke-width="12" stroke-linecap="round"/><path d="M178 125l13 20-14-3-12 7z" fill="${f}" ${ln}/>
+ <ellipse cx="100" cy="145" rx="37" ry="40" fill="${f}" ${ln}/><ellipse cx="100" cy="152" rx="22" ry="30" fill="#fff4d6" opacity=".75"/><path d="M82 140h36M79 153h42M82 166h36" stroke="#c9a56a" stroke-width="2" fill="none"/>`;
+ for(const x of[75,125])o+=`<ellipse cx="${x}" cy="182" rx="17" ry="10" fill="${f}" ${ln}/><path d="M${x-9} 188l3 7 3-7zm9 1l3 7 3-7zm9-1l3 7 3-7z" fill="#fff4d6"/>`;
+ o+=`<path d="M70 135Q48 146 56 164l10-4 2 8 8-10Q80 146 82 138ZM130 135Q152 146 144 164l-10-4-2 8-8-10Q120 146 118 138Z" fill="${f}" ${ln}/>`;
+ if(big)o+=`<path d="M64 72L34 58L56 54L36 30L68 44L62 14L86 38L100 6L114 38L138 14L132 44L164 30L144 54L166 58L136 72Z" fill="${ac}" ${ln}/>`;
+ if(k%4>=2)o+=`<path d="M66 128l-16-4 13 15-15 5 18 8M134 128l16-4-13 15 15 5-18 8" fill="${ac}" ${ln}/>`;
+ const horn=[`M72 62Q50 40 ${56-r} ${28-r*1.5}Q76 36 92 50Z`,`M72 62Q40 62 34 ${36-r}Q56 52 88 48Z`,`M72 62L${60-r} ${22-r}L80 40L86 ${26-r}L94 50Z`][v];
+ if(r>=1)o+=`<path d="${horn}" fill="#fff2c4" ${ln}/><path d="${horn}" transform="translate(200 0) scale(-1 1)" fill="#fff2c4" ${ln}/>`;
+ if(r>=3)o+=`<path d="M89 52L100 ${30-r*2}L111 52Z" fill="#fff2c4" ${ln}/>`;
+ o+=`<path d="M60 80L40 72L52 90L38 96L62 100ZM140 80L160 72L148 90L162 96L138 100Z" fill="${f}" ${ln}/>
+ <ellipse cx="100" cy="82" rx="42" ry="36" fill="${f}" ${ln}/><ellipse cx="82" cy="60" rx="12" ry="6" fill="#fff" opacity=".4"/><ellipse cx="100" cy="102" rx="26" ry="16" fill="#fff4d6" opacity=".75" ${ln}/>${eyes(76,r)}<circle cx="92" cy="98" r="2.8" fill="#10131f"/><circle cx="108" cy="98" r="2.8" fill="#10131f"/>`;
+ o+=r>=4?`<path d="M83 107Q100 120 117 107L111 109L108 115L104 110L100 112L96 110L92 115L89 109Z" fill="#fff" ${ln}/>`:`<path d="M89 108Q100 116 111 108" fill="none" stroke="#10131f" stroke-width="3" stroke-linecap="round"/>`;
+ if(r>=3)o+=`<path d="M69 61L95 69M131 61L105 69" stroke="#150d28" stroke-width="5" stroke-linecap="round"/>`;
+ if(k%5===1||k%5===4)o+=`<path d="M62 94Q38 98 34 116M138 94Q162 98 166 116" fill="none" stroke="${ac}" stroke-width="4" stroke-linecap="round"/>`;
+ if(r>=4&&!cos.hat)o+=`<path d="M100 48l9 10-9 12-9-12Z" fill="${ac}" ${ln}/>`;
+ o+=wear(cos,80);
+ if(m||cos.aura==="sparkle")o+=sparks(m===2?"#ffe14d":"#fff");
+ return o+"</svg>"}
+function critter(c,r,m,cos={}){
+ const P=paintDefs(r,m,cos),f=P.f,l='stroke="#150d28" stroke-width="3" stroke-linejoin="round"';
+ const body=[
+ `<rect x="68" y="95" width="64" height="85" rx="28" fill="#fff0d8" ${l}/><path d="M30 105Q35 35 100 35Q165 35 170 105Q135 90 100 92Q65 90 30 105Z" fill="${f}" ${l}/><circle cx="68" cy="65" r="10" fill="#fff"/><circle cx="125" cy="55" r="13" fill="#fff"/>`,
+ `<path d="M55 100Q55 45 100 45Q145 45 145 100Q145 140 175 168Q135 160 128 182Q110 160 95 183Q85 160 55 170Q70 140 55 100Z" fill="${f}" opacity=".9" ${l}/>`,
+ `<path d="M45 110Q45 40 100 40Q155 40 155 110Q130 125 100 120Q70 125 45 110Z" fill="${f}" opacity=".9" ${l}/><path d="M62 120q-14 25 4 55M88 124q14 28-2 60M114 124q-14 28 2 60M138 120q14 25-4 55" fill="none" stroke="${P.c}" stroke-width="9" stroke-linecap="round"/>`,
+ `<path d="M72 120H45V85h16v18h11M128 135h28V92h-16v25h-12" fill="${f}" ${l}/><rect x="68" y="45" width="64" height="125" rx="32" fill="${f}" ${l}/><path d="M65 170h70l-10 24H75Z" fill="#c8693a" ${l}/><circle cx="100" cy="42" r="11" fill="#ff6fae" ${l}/>`,
+ `<path d="M55 70L48 32L82 55H118L152 32L145 70Q165 110 150 150Q130 185 100 182Q70 185 50 150Q35 110 55 70Z" fill="${f}" ${l}/><ellipse cx="100" cy="148" rx="30" ry="28" fill="#fff0d8"/><path d="M115 135a18 18 0 1 0 5 28a24 24 0 0 1-5-28Z" fill="#ffe14d"/>`,
+ `<path d="M60 120L25 105M60 145L25 155M140 120L175 105M140 145L175 155M85 55L65 25M115 55L135 25" stroke="#8f9bb8" stroke-width="7" stroke-linecap="round"/><ellipse cx="100" cy="125" rx="52" ry="60" fill="${f}" ${l}/><path d="M100 120V185M52 115H148" stroke="#150d28" stroke-width="3"/><circle cx="65" cy="25" r="6" fill="#ffe14d"/><circle cx="135" cy="25" r="6" fill="#ffe14d"/>`,
+ `<circle cx="100" cy="145" r="42" fill="#f4fbff" ${l}/><circle cx="100" cy="90" r="40" fill="#f4fbff" ${l}/><path d="M68 62Q100 15 132 62Z" fill="${f}" ${l}/><circle cx="100" cy="28" r="9" fill="${f}" ${l}/><path d="M68 122Q100 140 132 122v14Q100 155 68 136Z" fill="${f}" ${l}/>`,
+ `<path d="M40 150L52 85L88 55L138 65L165 115L150 170L70 180Z" fill="${f}" ${l}/><path d="M52 85l30 20 6-50M165 115l-30 5-10 45" stroke="#fff" opacity=".35" stroke-width="3" fill="none"/><path d="M112 57l8-30 14 36Z" fill="#bff6ff" ${l}/>`][c];
+ const ey=[130,92,88,95,88,95,85,115][c];
+ return `<svg viewBox="0 0 200 200" aria-hidden="true">${P.defs}${auraArt(cos.aura)}${r>=4?`<circle cx="100" cy="105" r="90" fill="none" stroke="${P.c}" stroke-width="3" stroke-dasharray="6 10"/>`:""}${r>=7?sparks("#fff"):""}${body}${eyes(ey,r,15)}<path d="M91 ${ey+19}Q100 ${ey+28} 109 ${ey+19}" fill="none" stroke="#10131f" stroke-width="3" stroke-linecap="round"/><ellipse cx="68" cy="${ey+15}" rx="7" ry="4" fill="#ff6f8f" opacity=".6"/><ellipse cx="132" cy="${ey+15}" rx="7" ry="4" fill="#ff6f8f" opacity=".6"/>${wear(cos,ey+4)}${m||cos.aura==="sparkle"?sparks(m===2?"#ffe14d":"#fff"):""}</svg>`}
+const art=d=>d.r===R.length-1?excuseArt(d.m,d.cos):d.c>=0?critter(d.c,d.r,d.m,d.cos):dragon(d.r,d.k,d.m,d.cos);
+function excuseArt(m=0,cos={}){
+ const P=paintDefs(10,m,cos),skin=cos.skin||m,body=skin?P.f:"#2a0a0c",l='stroke="#ffb020" stroke-width="2.5" stroke-linejoin="round"';
+ const half=`<path d="M78 125L40 28L6 8L20 42L2 50L24 70L4 92L30 100L14 128L46 126L38 152L76 150Z" fill="#7a0a05" ${l}/><path d="M74 122L20 24M72 128L12 66M72 136L22 110M72 144L42 138" stroke="#ff6a00" stroke-width="3.5" fill="none"/><path d="M72 66Q30 60 30 14Q46 44 82 46Z" fill="#ffd23a" stroke="#7a3a00" stroke-width="3"/><path d="M66 84Q36 84 24 66Q34 98 64 98Z" fill="#ffd23a" stroke="#7a3a00" stroke-width="3"/><path d="M70 134Q44 142 50 166l11-5 3 9 9-12Q82 146 84 140Z" fill="${body}" ${l}/><ellipse cx="74" cy="183" rx="19" ry="11" fill="${body}" ${l}/><path d="M64 188l4 10 4-9 4 10 4-10 4 9 3-10Z" fill="#ffd23a"/>`;
+ const flame=(x,y,sc)=>`<g transform="translate(${x} ${y}) scale(${sc})"><path d="M0 0Q-22 -22 -4 -46Q-6 -26 6 -30Q2 -50 16 -66Q14 -42 24 -30Q32 -12 14 0Z" fill="#ff3d00"/><path d="M3 -2Q-8 -14 3 -28Q4 -16 12 -22Q20 -8 9 -2Z" fill="#ffd23a"/></g>`;
+ return `<svg viewBox="0 0 200 200" aria-label="Excuse">${P.defs}<circle cx="100" cy="105" r="95" fill="#ff3300" opacity=".16"/>${auraArt(cos.aura)}<circle cx="100" cy="105" r="92" fill="none" stroke="#ff6a00" stroke-width="3" stroke-dasharray="4 9"/>${flame(22,196,1)}${flame(168,198,1.15)}${flame(45,198,.7)}${half}<g transform="translate(200 0) scale(-1 1)">${half}</g>
+ <path d="M120 170Q188 196 180 138" fill="none" stroke="#ffb020" stroke-width="18" stroke-linecap="round"/><path d="M120 170Q188 196 180 138" fill="none" stroke="#2a0a0c" stroke-width="13" stroke-linecap="round"/>${flame(177,142,.85)}
+ <ellipse cx="100" cy="147" rx="37" ry="40" fill="${body}" ${l}/><path d="M80 130h40l-4 11H84ZM82 145h36l-5 11H87ZM86 160h28l-5 11H91ZM91 175h18l-4 8h-10Z" fill="#ff7a00"/>
+ <path d="M64 56L56 30L76 40L80 12L92 34L100 2L108 34L120 12L124 40L144 30L136 56Z" fill="#ff4a00" stroke="#ffd23a" stroke-width="2.5"/>
+ <path d="M60 66Q66 44 100 46Q134 44 140 66L134 98L118 116H82L66 98Z" fill="${body}" ${l}/><path d="M80 100L100 94L120 100L114 115L100 122L86 115Z" fill="${body}" ${l}/>
+ <path d="M66 68L95 79L88 88L70 83ZM134 68L105 79L112 88L130 83Z" fill="#fff23a" stroke="#ff7a00" stroke-width="2"/><path d="M82 76v10M118 76v10" stroke="#a00000" stroke-width="4"/>
+ <path d="M100 54l8 10-8 12-8-12Z" fill="#fff23a" stroke="#ff3300" stroke-width="2"/><circle cx="92" cy="99" r="2.5" fill="#ffb020"/><circle cx="108" cy="99" r="2.5" fill="#ffb020"/>
+ <path d="M84 107Q100 130 116 107Z" fill="#ffd23a"/><path d="M84 107l6 9 4-8 6 8 6-8 4 8 6-9Z" fill="#fff"/>${wear(cos,80)}${star(18,60,10,"#ffd23a")}${star(182,55,12,"#ffd23a")}</svg>`}
+function bossArtAsh(){const l='stroke="#ff7a1a" stroke-width="2.5" stroke-linejoin="round"';
+ const half=`<path d="M80 105L5 20L28 62L2 65L30 90L4 112L38 115L20 148L72 140Z" fill="#4a0710" ${l}/><path d="M72 108L10 28M74 118L8 68M74 128L10 112" stroke="#ff3b30" stroke-width="3" fill="none"/><path d="M76 66Q28 62 22 8Q46 40 90 44Z" fill="#d8c7a8" stroke="#3a1a0a" stroke-width="3"/><path d="M82 52Q70 25 80 6Q86 28 98 42Z" fill="#d8c7a8" stroke="#3a1a0a" stroke-width="3"/><path d="M62 135L28 150L34 178L48 165L44 190L60 172L66 188L74 150Z" fill="#1d0a14" ${l}/><path d="M64 78L40 82L58 92L42 104L66 102Z" fill="#1d0a14" ${l}/>`;
+ return `<svg viewBox="0 0 200 200" aria-label="Boss dragon">${half}<g transform="translate(200 0) scale(-1 1)">${half}</g>
+ <path d="M58 195Q50 118 100 112Q150 118 142 195Z" fill="#240b18" ${l}/><path d="M80 135h40l-5 15h-30zM84 158h32l-5 14h-22zM89 180h22l-5 12h-12z" fill="#ff5a1f"/>
+ <path d="M60 68L78 44L100 54L122 44L140 68L132 98L116 122L100 132L84 122L68 98Z" fill="#2e0d1c" ${l}/><path d="M90 52L100 18L110 52Z" fill="#ff3b30" stroke="#ffd23a" stroke-width="2"/>
+ <path d="M67 68L93 80L88 89L72 84ZM133 68L107 80L112 89L128 84Z" fill="#ffe14d"/><path d="M82 77l4 12M118 77l-4 12" stroke="#c00000" stroke-width="3"/>
+ <path d="M78 103L100 98L122 103L112 118L100 123L88 118Z" fill="#ff5a1f"/><path d="M78 103l7 12 5-10 5 8 5-9 5 9 5-8 5 10 7-12ZM88 118l5-8 7 7 7-7 5 8-12 5Z" fill="#fff4d6"/></svg>`}
+const BOSSES=[
+{n:"Thornroot the Elder",el:1,f:1.15,hp:7,pay:8,ult:"STRANGLING ROOTS",d:"Hard",sky:"#0b2412",soil:"#1c1407",glow:"#7dff4d"},
+{n:"Vorzul, King of Ash",el:0,f:1.35,hp:8,pay:12,ult:"APOCALYPSE FLAME",d:"Very hard",sky:"#12030a",soil:"#2a0b0b",glow:"#ff4a2a"},
+{n:"Hydrax of the Deep",el:2,f:1.5,hp:9,pay:16,ult:"TIDAL WAVE",d:"Brutal",sky:"#031528",soil:"#06303a",glow:"#2fd6ff"},
+{n:"Grumm the Stone Giant",el:1,f:1.65,hp:10,pay:22,ult:"EARTH SHATTER",d:"Brutal",sky:"#1c1a22",soil:"#2c2620",glow:"#ffb347"},
+{n:"Solflare the Phoenix",el:0,f:1.85,hp:11,pay:30,ult:"SUPERNOVA",d:"Insane",sky:"#2a0f02",soil:"#3a1c04",glow:"#ffd23a"},
+{n:"Nyxoth the Void Eye",el:2,f:2.1,hp:12,pay:45,ult:"VOID GAZE",d:"Nightmare",sky:"#08021a",soil:"#14082a",glow:"#d44dff"},
+{n:"Frostbane the Eternal",el:2,f:2.4,hp:13,pay:60,ult:"ABSOLUTE ZERO",d:"Hellish",sky:"#0a1a2e",soil:"#0c2030",glow:"#7de8ff"},
+{n:"Blazewraith Infernal",el:0,f:2.7,hp:14,pay:80,ult:"WORLD INFERNO",d:"Hellish",sky:"#2a0500",soil:"#3a1000",glow:"#ff3300"},
+{n:"Overgrowth Colossus",el:1,f:3.0,hp:15,pay:110,ult:"JUNGLE APOCALYPSE",d:"Catastrophic",sky:"#051a08",soil:"#0a2a10",glow:"#39ff14"},
+{n:"Abyssal Leviathan",el:2,f:3.4,hp:16,pay:150,ult:"OCEANIC DOOM",d:"Catastrophic",sky:"#000818",soil:"#001428",glow:"#00f0ff"},
+{n:"Solar God Emperor",el:0,f:3.9,hp:18,pay:220,ult:"STAR COLLAPSE",d:"Impossible",sky:"#1a0a00",soil:"#2a1400",glow:"#ffaa00"},
+{n:"The End of All",el:1,f:4.5,hp:20,pay:350,ult:"TOTAL ANNIHILATION",d:"Mythic End",sky:"#000000",soil:"#0a0000",glow:"#ff00aa"}
+];
+function bossArt(i){
+ const name=(BOSSES[i]||BOSSES[0]).n;
+ const wrap=b=>`<svg viewBox="0 0 200 200" aria-label="${name}">${b}</svg>`,both=h=>`${h}<g transform="translate(200 0) scale(-1 1)">${h}</g>`,l='stroke="#0d0608" stroke-width="3" stroke-linejoin="round"';
+ const artI=i%6;
+ if(artI!==i&&i>=6){
+  // reuse base art but keep this boss's name
+  const base=bossArt(artI);
+  return base.replace(/aria-label="[^"]*"/,`aria-label="${name}"`);
+ }
+ if(i===0)return wrap(`${both(`<path d="M70 90Q30 80 22 40L12 48M30 62L6 66M44 76L38 40L48 24M38 46L24 24" fill="none" stroke="#6b4320" stroke-width="9" stroke-linecap="round"/><path d="M62 130Q22 130 16 175L6 188M20 164L30 192M16 175L2 170" fill="none" stroke="#5a3718" stroke-width="12" stroke-linecap="round"/><circle cx="22" cy="36" r="13" fill="#3f8f2c" ${l}/><circle cx="48" cy="22" r="15" fill="#55ad35" ${l}/><circle cx="76" cy="38" r="20" fill="#3f8f2c" ${l}/>`)}<circle cx="100" cy="30" r="24" fill="#6fc244" ${l}/><path d="M62 195L74 170Q56 120 66 62Q100 40 134 62Q144 120 126 170L138 195L114 182L100 198L86 182Z" fill="#7a4f26" ${l}/><path d="M76 66Q82 120 74 165M122 70Q114 120 126 160M100 150v35" stroke="#4a2c10" stroke-width="4" fill="none"/><path d="M70 82L96 94L92 106L74 100ZM130 82L104 94L108 106L126 100Z" fill="#150a02"/><circle cx="85" cy="97" r="5" fill="#b6ff4d"/><circle cx="115" cy="97" r="5" fill="#b6ff4d"/><path d="M76 128L86 120L94 132L100 122L108 134L116 121L125 130L118 150Q100 160 82 150Z" fill="#150a02"/><path d="M72 62q10 12 0 24M128 140q-12 6-8 22" stroke="#6fc244" stroke-width="5" fill="none"/>`);
+ if(i===1)return bossArtAsh();
+ if(i===2){const head=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-22 -20L-34 -46L-8 -28ZM22 -20L34 -46L8 -28ZM-6 -28L0 -50L6 -28Z" fill="#9ff2ff" ${l}/><path d="M-30 -8Q-26 -32 0 -30Q26 -32 30 -8L18 20L0 34L-18 20Z" fill="#127a8c" ${l}/><path d="M-22 -10L-5 -3L-9 4L-20 0ZM22 -10L5 -3L9 4L20 0Z" fill="#ffe14d"/><path d="M-17 13L0 9L17 13L8 25L0 28L-8 25Z" fill="#05222a"/><path d="M-15 13l4 9 4-10 4 6 3-8 3 8 4-6 4 10 4-9Z" fill="#fff"/></g>`;
+  return wrap(`${both(`<path d="M65 150L8 100L18 130L2 138L30 156L14 175L68 172Z" fill="#0a4a63" ${l}/>`)}<path d="M80 170Q30 140 42 70M120 170Q170 140 158 70M100 165V55" fill="none" stroke="#0d0608" stroke-width="30" stroke-linecap="round"/><path d="M80 170Q30 140 42 70M120 170Q170 140 158 70M100 165V55" fill="none" stroke="#1597a8" stroke-width="24" stroke-linecap="round"/><ellipse cx="100" cy="170" rx="55" ry="30" fill="#127a8c" ${l}/><path d="M74 165h52M80 178h40M88 191h24" stroke="#9ff2ff" stroke-width="5"/>${head(40,70,.85)}${head(160,70,.85)}${head(100,52,1.15)}`)}
+ if(i===3)return wrap(`${both(`<path d="M62 72L26 62L6 96L14 130L40 122L44 96L66 108Z" fill="#6f6a72" ${l}/><path d="M6 128L44 120L52 156L36 176L8 168Z" fill="#8a848c" ${l}/><path d="M70 160L58 198H94L96 165Z" fill="#6f6a72" ${l}/><path d="M60 68L48 30L68 46L74 20L86 56Z" fill="#7de8ff" ${l}/>`)}<path d="M56 80L78 62H122L144 80L138 140L116 170H84L62 140Z" fill="#8a848c" ${l}/><path d="M76 36L100 24L124 36L128 72L100 84L72 72Z" fill="#a29ba4" ${l}/><path d="M78 50l18 6-2 8-14-3ZM122 50l-18 6 2 8 14-3Z" fill="#ffb020"/><path d="M84 72h32" stroke="#2a1a10" stroke-width="5" stroke-dasharray="6 2"/><circle cx="100" cy="118" r="18" fill="#ffb020" ${l}/><circle cx="100" cy="118" r="8" fill="#fff3b0"/><path d="M62 100l20 12M138 96l-20 18M84 170l8-34M116 140l8 18" stroke="#ffb020" stroke-width="3" fill="none"/><path d="M64 78q12 8 20-4M128 150q-10-6-4-16" stroke="#5fae48" stroke-width="7" fill="none"/>`);
+ if(i===4)return wrap(`${both(`<path d="M84 100Q60 30 4 12Q22 36 8 40Q30 56 10 66Q36 78 18 94Q46 100 34 118Q64 120 84 135Z" fill="#ff6a13" ${l}/><path d="M80 105Q58 60 24 38Q40 62 30 66Q48 78 36 90Q58 96 52 108Q68 110 80 122Z" fill="#ffd23a"/><path d="M86 155Q50 170 44 198Q66 180 70 196Q76 172 92 170Z" fill="#ff3d00" ${l}/>`)}<path d="M100 60Q136 90 126 145Q116 175 100 198Q84 175 74 145Q64 90 100 60Z" fill="#ff8c1a" ${l}/><path d="M100 105Q118 125 100 175Q82 125 100 105Z" fill="#ffe97a"/><path d="M100 40Q70 14 80 2Q86 22 96 24Q92 8 106 0Q102 16 114 22Q116 10 128 8Q126 30 100 40Z" fill="#ffd23a" ${l}/><circle cx="100" cy="58" r="28" fill="#ff7a1a" ${l}/><path d="M78 46l18 10-4 8-12-5ZM122 46l-18 10 4 8 12-5Z" fill="#fff"/><path d="M87 57l5 5M113 57l-5 5" stroke="#8a0000" stroke-width="5"/><path d="M90 68L100 62L110 68L100 94Z" fill="#ffd23a" ${l}/>`);
+ if(i===5)return wrap(`${both(`<path d="M62 70Q20 50 22 6Q36 40 78 48ZM50 105Q8 100 2 140Q22 120 54 130ZM66 145Q40 165 46 198Q56 170 86 162Z" fill="#2a0b4a" stroke="#d44dff" stroke-width="3"/><circle cx="14" cy="76" r="8" fill="#1a0630" stroke="#d44dff" stroke-width="3"/><circle cx="14" cy="76" r="3" fill="#ff4dd8"/>`)}<circle cx="100" cy="104" r="62" fill="#1a0630" stroke="#d44dff" stroke-width="5"/><path d="M46 104Q100 48 154 104Q100 160 46 104Z" fill="#f4e9ff" ${l}/><circle cx="100" cy="104" r="30" fill="#c317d6"/><ellipse cx="100" cy="104" rx="8" ry="28" fill="#0a0012"/><circle cx="88" cy="92" r="6" fill="#fff"/><path d="M56 100l16 4M144 100l-18 6M70 128l12-10M132 80l-14 8" stroke="#d00050" stroke-width="2"/><path d="M52 66L100 82L148 66L134 48L100 62L66 48Z" fill="#2a0b4a" stroke="#d44dff" stroke-width="3"/><path d="M88 30L100 4L112 30Z" fill="#ff4dd8" ${l}/>`);
+ // New harder bosses reuse art styles (cycled) with their own names/colors from data
+ return bossArt(i%6);
+}
+function egg(cracked){return `<svg viewBox="0 0 200 200" aria-label="Egg"><ellipse cx="100" cy="178" rx="70" ry="13" fill="#6b4a2b"/><path d="M100 28C60 28 42 90 42 122C42 158 68 178 100 178C132 178 158 158 158 122C158 90 140 28 100 28Z" fill="#f3e6c8"/><g fill="#d9a85b"><circle cx="75" cy="95" r="11"/><circle cx="128" cy="130" r="15"/><circle cx="112" cy="65" r="7"/><circle cx="80" cy="147" r="8"/></g>${cracked>1?'<ellipse cx="100" cy="110" rx="46" ry="60" fill="#fff6a0" opacity=".6"/>':""}${cracked?'<path d="M44 115L70 100L85 125L105 98L125 122L140 102L157 117" fill="none" stroke="#3b2a17" stroke-width="5"/>':""}${cracked>1?'<path d="M100 40L90 70L112 90L92 118L116 140L100 172M70 100L50 80M130 125L152 105" fill="none" stroke="#3b2a17" stroke-width="4"/>':""}</svg>`}
+const nameOf=d=>(d.m?MUT[d.m].n+" ":"")+(d.c>=0?CRIT[d.c]:R[d.r].names[d.k]);
+const base=d=>Math.round(d.power*(1+.03*(d.lv-1)));
+const powOf=(d,up)=>Math.round(base(d)*(1+.1*(up||S.up)[0]));
+const pow=d=>powOf(d,S.up);
+const maxHp=d=>Math.round(pow(d)*4*(1+.1*S.up[4]));
+const cashMult=()=>1+.15*S.up[2];
+const worth=d=>R[d.r].s*MUT[d.m].v*(1+.05*(d.lv-1))*cashMult();
+const byPow=()=>[...S.dragons].sort((a,b)=>pow(b)-pow(a));
+const MAXBAG=400;
+function rollM(){const l=1+.08*S.up[1];let x=Math.random();for(let i=3;i>0;i--){if(x<MUT[i].c*l)return i;x-=MUT[i].c*l}return 0}
+function make(r,o={}){const c=r===ADMIN?-1:o.c??(Math.random()<.3?rand(0,CRIT.length-1):-1),m=o.m??rollM();
+ const d={id:S.id++,r,k:o.k??rand(0,R[r].names.length-1),c,m,power:Math.round(rand(R[r].lo,R[r].hi)*MUT[m].p),el:r===ADMIN?0:o.el??rand(0,2),lv:o.lv??1,xp:0,txp:0,cos:{}};S.dragons.push(d);S.found[r]++;return d}
+const dressed=d=>Object.keys(d.cos).length>0;
+function trim(){if(S.dragons.length<=MAXBAG)return;
+ const extra=byPow().reverse().filter(d=>!dressed(d)&&!d.m&&!(B&&B.me===d)).slice(0,S.dragons.length-MAXBAG);
+ for(const d of extra)S.money+=Math.round(worth(d));const gone=new Set(extra);S.dragons=S.dragons.filter(d=>!gone.has(d))}
+function card(d,attr="",cls=""){const r=R[d.r];return `<button class="card ${d.r>=2||d.m?"glow":""} ${cls}" style="--rc:${r.c}" ${attr}>${art(d)}<b>${nameOf(d)}</b><span class="tag">${r.n}</span><small>${EL[d.el].n} · Lv ${d.lv}</small><small>${styleOf(d).n}</small><span>${num(pow(d))} power</span></button>`}
+const cards=(list,act,selId)=>list.slice(0,60).map(d=>card(d,`data-act="${act}" data-id="${d.id}"`,d.id===selId?"sel":"")).join("")+(list.length>60?`<small>Showing your 60 strongest of ${list.length}.</small>`:"");
+function reveal(d,title,force){
+ if(!user)return;
+ if(d.r<2&&!d.m&&!force){beep([440,660]);return}
+ const v=$("reveal");
+ const isDivine=d.r>=6; // Divine and above get the special flight animation
+ v.className=isDivine?"divine":"";
+ v.style.setProperty("--rc",d.m===2?"#ffc400":R[d.r].c);
+ if(isDivine){
+  // Egg → dragon flies out in a circle → lands in fight pose
+  v.innerHTML=`<div>
+   <div class="stage">
+    <div class="egg-wrap">${egg(true)}</div>
+    <div class="flyer">${art(d)}</div>
+   </div>
+   <div class="info-block">
+    ${title?`<b>${title}</b>`:""}
+    <h2>${R[d.r].n.toUpperCase()}!</h2>
+    <div class="landed">${art(d)}</div>
+    <div class="big">${nameOf(d)}</div>
+    <div>${EL[d.el].n} · ${num(pow(d))} power</div>
+    <button class="main">Awesome!</button>
+   </div>
+  </div>`;
+  // After circle finishes, hide the flyer so only the landed pose remains
+  setTimeout(()=>{const f=v.querySelector(".flyer");if(f)f.style.opacity="0"},2700);
+  beep([392,523,659,784,1047,1319,1568,2093],"triangle");
+ }else{
+  v.innerHTML=`<div>${title?`<b>${title}</b>`:""}<h2>${R[d.r].n.toUpperCase()}!</h2>${art(d)}<div class="big">${nameOf(d)}</div><div>${EL[d.el].n} · ${num(pow(d))} power</div><button class="main">Awesome!</button></div>`;
+  beep([523,659,784,1047,1319,1568,2093].slice(0,Math.min(7,d.r+1)),"triangle");
+ }
+ v.hidden=false;v.querySelector("button")?.focus();
+}
+$("reveal").onclick=()=>$("reveal").hidden=true;
+addEventListener("keydown",e=>{if(e.key==="Escape")$("reveal").hidden=true});
+
+let tab="hatch",busy=false,last=null,note="",auto=false;
+const TABS=[["hatch","Hatch"],["battle","Arena"],["train","Train"],["mine","Mine"],["gamble","Casino"],["advent","Advent"],["shop","Sell"],["fuse","Fuse"],["up","Upgrades"],["style","Style"],["dex","Bag"],["codes","Codes"],["board","Ranks"],["admin","Admin"],["save","Save"]];
+function head(){$("money").textContent=cash(S.money);$("mute").textContent=S.mute?"Sound off":"Sound on";
+ $("nav").innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" aria-current="${tab===t[0]}">${t[1]}</button>`).join("")}
+function render(){head();$("screen").innerHTML=VIEW[tab]();if(tab==="train"&&T&&!T.done&&!tloop){tloop=true;requestAnimationFrame(tick)}if(tab==="mine"&&mineLeft()>0&&!mloop)mloop=setTimeout(mtick,200)}
+
+/* hatch */
+const free=()=>S.hatched>=1000;
+const slotCost=()=>Math.round(5000*1.5**(S.slots-1));
+function odds(){const w=R.map((r,i)=>r.p*(i>=2?1+.15*S.up[1]:1)),t=w.reduce((a,b)=>a+b);return w.map(x=>x/t*100)}
+function roll(){const o=odds();let x=Math.random()*100;for(let i=R.length-1;i>0;i--){if(x<o[i])return i;x-=o[i]}return 0}
+const eggs=()=>free()?S.slots:Math.min(S.slots,Math.floor(S.money/100));
+function oddsTable(){const o=odds();return `<table><tr><th>Rarity</th><th>Chance</th><th>Power</th><th>Found</th></tr>${R.map((r,i)=>`<tr><td class="tag" style="--rc:${r.c}">${r.n}</td><td>${+o[i].toPrecision(3)}%</td><td>${num(r.lo)}+</td><td>${S.found[i]}</td></tr>`).join("")}</table>`}
+const hatchLabel=()=>free()?`Hatch ${S.slots>1?S.slots+" eggs":"egg"} (FREE)`:`Hatch ${Math.max(1,eggs())>1?eggs()+" eggs":"egg"} (${cash(100*Math.max(1,eggs()))})`;
+let batch=[];
+const cell=d=>`<div class="cell born" style="--c:${R[d.r].c}">${art(d)}<b style="color:var(--c)">${R[d.r].n}</b><span>${nameOf(d)}</span></div>`;
+function nest(state){
+ const v=$("view");if(!v)return;const many=batch.length>1;
+ v.className="view"+(many?" multi":"")+(many&&batch.length<5?" few":"");v.style.setProperty("--n",batch.length);
+ if(state==="done"){v.style.setProperty("--rc",last?R[last.r].c:"#ffd45c");v.innerHTML=many?batch.map(cell).join(""):art(batch[0]);if(!many)v.classList.add("pop");return}
+ v.style.setProperty("--rc","#ffd45c");const e=egg(state==="crack"?1:state==="crack2"?2:0);
+ if(many)v.innerHTML=batch.map((_,i)=>`<div class="cell shake ${state==="crack2"?"hot":""}">${e.replace("<svg",`<svg style="animation-delay:-${i*37%350}ms"`)}</div>`).join("");else{v.innerHTML=e;v.classList.add("wobble");if(state==="crack2")v.classList.add("hot")}}
+async function openEggs(t){
+ const v=$("view");nest("shake");beep([220,260]);await wait(t);if(!v.isConnected)return false;
+ nest("crack");beep([300,360]);await wait(t*.8);if(!v.isConnected)return false;
+ nest("crack2");beep([400,480,560]);await wait(t*.7);if(!v.isConnected)return false;
+ v.classList.add("boom");beep([660,880,1100],"triangle");await wait(160);if(!v.isConnected)return false;
+ nest("done");v.classList.add("boom");sparkle(v,last?R[last.r].c:"#ffd45c",Math.min(60,20+(last?last.r*5:0)));return true}
+const VIEW={hatch(){const many=batch.length>1;return `<div class="panel center">
+<div class="view ${many?"multi":""} ${many&&batch.length<5?"few":""}" id="view" style="--rc:${last?R[last.r].c:"#ffd45c"};--n:${batch.length}">${many?batch.map(cell).join(""):last?art(last):egg(false)}</div>
+<div id="note">${note||(free()?"Rolls are free now!":"Hatch 1000 eggs to make rolls free and unlock auto roll.")}</div>
+<button class="main" id="hbtn" data-act="hatch" ${eggs()<1||auto?"disabled":""}>${hatchLabel()}</button>
+${free()?`<button class="${auto?"on":""}" data-act="auto">Auto roll: ${auto?"ON (tap to stop)":"OFF"}</button>`:`<div class="meter"><i style="width:${Math.min(100,S.hatched/10)}%"></i></div><small id="prog">${S.hatched}/1000 eggs until free rolls and auto roll</small>`}
+<div class="row"><button data-act="slot" ${S.money<slotCost()||S.slots>=25?"disabled":""}>${S.slots>=25?"All 25 eggs unlocked":`Unlock extra egg (${cash(slotCost())})`}</button></div>
+<label>Auto sell new hatches<select id="autoSell">${["Keep everything","Sell Common","Sell Uncommon and below","Sell Rare and below","Sell Epic and below","Sell Legendary and below"].map((t,i)=>`<option value="${i}" ${S.autoSell===i?"selected":""}>${t}</option>`).join("")}</select></label>
+<small>Mutated hatches (Shiny, Golden, Rainbow) are always kept. Your bag holds ${MAXBAG}; extra weak ones are sold.</small></div>
+<div class="panel" id="quests">${questPanel()}</div>
+<div class="panel scroll" id="odds">${oddsTable()}</div>`}};
+function doRoll(){
+ const n=eggs();if(n<1)return null;if(!free())S.money-=100*n;
+ const got=[];let extra="",sold=0;
+ for(let i=0;i<n;i++){let r=roll();if(Math.random()<.03){r=Math.max(r,roll(),roll());extra+=" Lucky egg!"}
+  const d=make(r);S.hatched++;got.push(d);
+  if(Math.random()<.01){const j=Math.round(rand(300,1500)*cashMult());S.money+=j;extra+=` Found ${cash(j)} in the shell!`}}
+ batch=got;last=got.reduce((a,d)=>d.r>a.r||(d.r===a.r&&d.power>a.power)?d:a);
+ for(const d of got)if(d.r<S.autoSell&&!d.m){const v=Math.round(worth(d));S.money+=v;sold+=v;S.dragons.splice(S.dragons.indexOf(d),1)}
+ quest("hatch",n);trim();save();
+ note=`<div class="big" style="color:${R[last.r].c}">${R[last.r].n.toUpperCase()}! ${nameOf(last)}</div>${num(pow(last))} power${n>1?`<br><small>Best of your ${n} eggs</small>`:""}${sold?`<br><small>Auto sold for ${cash(sold)}</small>`:""}${extra?`<br><b>${extra}</b>`:""}`;
+ return last}
+async function hatch(){
+ if(busy||auto||eggs()<1)return;busy=true;
+ $("screen").querySelectorAll("button").forEach(b=>b.disabled=true);
+ const best=doRoll();head();
+ await openEggs(900-90*S.up[3]);await wait(batch.length>1?1400:300);busy=false;
+ render();reveal(best,"You hatched");
+}
+let looping=false;
+async function autoLoop(){if(looping)return;looping=true;
+ // Auto roll is intentionally slower so you can watch each hatch
+ while(auto){await wait(5200-280*S.up[3]);if(!auto||busy||!$("reveal").hidden)continue;
+  const d=doRoll();if(!d)continue;head();
+  if(tab==="hatch"){const msg=note;if($("note"))$("note").textContent="Hatching...";
+   // Slower egg shake/crack during auto
+   if(await openEggs(1400-80*S.up[3])&&tab==="hatch"){$("note").innerHTML=msg;$("odds").innerHTML=oddsTable();$("quests").innerHTML=questPanel();await wait(1600)}}
+  // During auto: never pop the big reveal (keeps the loop smooth). Soft feedback only.
+  if(d.r>=2||d.m)beep([520,660]); // quiet tick for anything decent; no popup
+ }
+ looping=false}
+
+/* battle */
+let B=null;
+const LV=[{n:"Wild dragon",f:.75,pay:1,d:"Easy"},{n:"Rival trainer",f:.95,pay:2,d:"Fair fight"},];
+BOSSES.forEach((b,i)=>LV.push({n:b.n,f:b.f,pay:b.pay,d:b.d,boss:i}));
+const NORMAL=2;
+let chosen=0;
+const prize=(d,i)=>Math.round((30+Math.sqrt(base(d))*6)*LV[i].pay*(1+Math.min(S.streak,5)*.1)*cashMult());
+const fname=f=>f.boss?f.boss.n:R[f.r].names[f.k];
+const eff=(a,d)=>EL[a].beats===d?1.5:EL[d].beats===a?.7:1;
+VIEW.battle=()=>{
+ if(B)return battleHTML();
+ if(!S.dragons.length)return `<div class="panel center">You need a pet to fight. Hatch an egg first.</div>`;
+ const list=byPow(),me=list.find(d=>d.id===chosen)||list[0];chosen=me.id;const st=styleOf(me);
+ return `<div class="panel"><h2>Arena</h2><div class="center">${art(me).replace("<svg",'<svg width="130" height="130"')}</div><div class="center"><b>${nameOf(me)}</b><br>${st.n} style · ${EL[me.el].n} · ${num(pow(me))} power · ${num(maxHp(me))} health</div>
+ <small>Moves: ${st.m.map(x=>x.n).join(", ")}<br>Ultimate: <b>${sigOf(me)}</b></small>
+ <button class="main" data-act="tower">Dragon Tower floor ${S.floor}${S.floor%5===0?" (boss floor)":""} · win ${cash(towerPrize(me))}</button>
+ ${LV.slice(0,NORMAL).map((l,i)=>`<button data-act="fight" data-i="${i}">${l.n} · ${l.d} · win ${cash(prize(me,i))}</button>`).join("")}
+ <small>Win streak: ${S.streak}. Fire beats Leaf, Leaf beats Water, Water beats Fire. Every 10th tower floor gives a prize egg.</small></div>
+ <div class="panel"><h2>Boss lairs (${S.beaten.length}/${BOSSES.length} beaten)</h2><div class="grid">${BOSSES.map((b,i)=>`<button class="card glow" style="--rc:${b.glow}" data-act="fight" data-i="${i+NORMAL}">${bossArt(i)}<b>${b.n}</b><span class="tag">${b.d}</span><small>${EL[b.el].n} · win ${cash(prize(me,i+NORMAL))}</small><small>${S.beaten.includes(i)?"Beaten":"Not beaten yet"}</small></button>`).join("")}</div></div>
+ <div class="panel"><h2>Pick a fighter</h2><div class="grid">${cards(list,"pick",me.id)}</div></div>`};
+const towerPrize=d=>Math.round((40+Math.sqrt(base(d))*6)*(1+S.floor*.25)*cashMult());
+function startFight(i,tower=0){
+ const me=S.dragons.find(d=>d.id===chosen);if(!me||(!tower&&!LV[i]))return;
+ const bi=tower?(tower%5?undefined:(tower/5-1)%BOSSES.length):LV[i].boss,boss=BOSSES[bi]||null;
+ const factor=tower?Math.min(1.7,.62+tower*.035):LV[i].f,p=Math.max(8,Math.round(base(me)*factor*(.94+Math.random()*.12)));
+ let r=0;R.forEach((x,j)=>{if(j<ADMIN&&p>=x.lo)r=j});
+ const f={r,k:rand(0,R[r].names.length-1),el:boss?boss.el:rand(0,2),p,boss,bi,max:p*(boss?boss.hp*(tower?.85:1.1):4.2)};
+ B={i,tower,me,f,mp:pow(me),mh:maxHp(me),hm:maxHp(me),fh:f.max,uses:styleOf(me).m.map(x=>x.uses),rage:0,burn:0,poison:0,stun:0,stunned:false,shield:0,boost:0,myburn:0,turn:0,charge:false,over:false,locked:false,msg:boss?`${boss.n} appears! Watch out when it charges up.`:`A wild ${fname(f)} appeared! What will ${nameOf(me)} do?`};
+ render();scrollTo({top:0});
+ if(boss){const v=$("reveal");v.className="bossIn";v.style.setProperty("--rc",boss.glow);v.innerHTML=`<div><b>${tower?"Tower floor "+tower:"Warning"}</b><h2>BOSS</h2>${bossArt(bi)}<div class="big">${boss.n}</div><div>${EL[f.el].n} · ${num(p)} power</div><button class="main">Fight!</button></div>`;v.hidden=false;beep([110,110,98,82,65],"sawtooth")}else beep([196,247,294,392]);
+}
+function bar(id,name,hp,max,extra=""){const w=Math.max(0,hp/max*100);return `<div class="info" id="${id}">${name}<div class="hp"><i style="width:${w}%;${w<30?"background:var(--low)":""}"></i></div>HP ${num(Math.max(0,hp))} / ${num(max)}${extra}</div>`}
+const tags=a=>{const t=a.filter(x=>x[0]).map(x=>`<span style="background:${x[2]}">${x[1]} ${x[0]}</span>`).join("");return t?`<div class="stat">${t}</div>`:""};
+const infos=()=>bar("foeInfo",`${fname(B.f)} · ${EL[B.f.el].n}`,B.fh,B.f.max,tags([[B.burn,"Burn","#c2400c"],[B.poison,"Poison","#4a7a10"],[B.stun,"Stunned","#2a6a9a"]]))+bar("meInfo",`${nameOf(B.me)} · Lv ${B.me.lv}`,B.mh,B.hm,`<div class="rage"><i style="width:${B.rage}%"></i></div>`+tags([[B.shield,"Shield","#2a6a9a"],[B.boost,"Boost","#a86a00"],[B.myburn,"Burn","#c2400c"]]));
+function battleHTML(){const off=B.locked?"disabled":"",st=styleOf(B.me);
+ return `<div class="arena ${B.f.boss?"boss":""} ${B.charge?"charging":""}" ${B.f.boss?`style="--glow:${B.f.boss.glow};--sky:${B.f.boss.sky};--soil:${B.f.boss.soil}"`:""}><div class="pad p2"></div><div class="pad p1"></div><div class="fighter ${B.fh<=0?"faint":""}" id="foe">${B.f.boss?bossArt(B.f.bi):dragon(B.f.r,B.f.k)}</div><div class="fighter ${B.mh<=0?"faint":""}" id="me">${art(B.me)}</div><div id="bars">${infos()}</div></div>
+ <div class="textbox" id="say">${B.msg}</div>
+ ${B.over?`<div class="row"><button class="main" data-act="leave">Continue</button><button data-act="again">${B.tower?"Next tower fight":"Fight again"}</button></div>`:`<button class="ult ${B.rage>=100?"ready":""}" data-act="move" data-m="4" ${off||(B.rage<100?"disabled":"")}>${sigOf(B.me)}${B.rage<100?` (${B.rage}% charged)`:" - READY!"}</button>
+ <div class="row moves">${st.m.map((x,i)=>`<button data-act="move" data-m="${i}" ${off||(x.uses&&!B.uses[i]?"disabled":"")}>${x.n}<small>${x.t}${x.uses?`, ${B.uses[i]} left`:""}</small></button>`).join("")}</div>
+ <button data-act="run" ${off}>Run away</button>`}`}
+function paint(msg){B.msg=msg;if(tab!=="battle")return;$("say").textContent=msg;$("bars").innerHTML=infos()}
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const arena=()=>document.querySelector(".arena");
+function spot(id){const a=arena().getBoundingClientRect(),b=$(id).getBoundingClientRect();return{x:b.left-a.left+b.width/2,y:b.top-a.top+b.height/2}}
+function fx(html,x,y,frames,o){const a=arena();if(!a)return;const e=document.createElement("div");e.className="fx";e.innerHTML=html;e.style.left=x+"px";e.style.top=y+"px";a.appendChild(e);
+ const an=e.animate(frames.map(f=>({...f,transform:"translate(-50%,-50%) "+(f.transform||"")})),{fill:"both",easing:"ease-out",...o});an.onfinish=()=>e.remove()}
+const shake=(n=10,t=450)=>{if(!calm)arena()?.animate([0,-n,n,-n*.7,n*.7,0].map(x=>({transform:`translate(${x}px,${x/3}px)`})),{duration:t})};
+const flash=c=>fx(`<div style="width:1600px;height:900px;background:${c}"></div>`,200,180,[{opacity:0},{opacity:.85,offset:.2},{opacity:0}],{duration:600});
+const orb=(c,s)=>`<div style="width:${s}px;height:${s}px;border-radius:50%;background:radial-gradient(circle,#fff 0,${c} 45%,transparent 72%)"></div>`;
+const SHAPE=[s=>`<svg width="${s}" height="${s*1.3}" viewBox="0 0 20 26"><path d="M10 0Q22 14 17 20Q10 30 3 20Q0 12 7 9Q6 15 10 14Q14 9 10 0Z" fill="#ff5a1a"/><path d="M10 12Q16 20 10 24Q4 20 10 12Z" fill="#ffe14d"/></svg>`,
+ s=>`<svg width="${s*1.4}" height="${s}" viewBox="0 0 28 20"><path d="M1 10Q12 -6 27 10Q12 26 1 10Z" fill="#7ee03f" stroke="#2f6a22" stroke-width="2"/><path d="M3 10H22" stroke="#2f6a22"/></svg>`,
+ s=>`<svg width="${s}" height="${s*1.3}" viewBox="0 0 20 26"><path d="M10 0Q22 15 18 20Q10 31 2 20Q-2 15 10 0Z" fill="#38b6ff" stroke="#d8f6ff" stroke-width="2"/></svg>`];
+const GLOW=["#ff6a1a","#7ee03f","#38b6ff"];
+function burst(p,el,n=14){for(let i=0;i<n;i++){const a=i/n*6.283,d=rand(40,95);fx(el<0?orb("#ffd23a",rand(14,26)):SHAPE[el](rand(10,20)),p.x,p.y,[{opacity:1},{opacity:0,transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(${rand(-200,200)}deg)`}],{duration:rand(400,700)})}fx(orb(el<0?"#fff":GLOW[el],140),p.x,p.y,[{opacity:1,transform:"scale(.2)"},{opacity:0,transform:"scale(1.5)"}],{duration:450})}
+function popText(p,t,cls=""){fx(`<span class="dmg ${cls}">${t}</span>`,p.x,p.y,[{opacity:0,transform:"translateY(10px) scale(.5)"},{opacity:1,transform:"translateY(-15px) scale(1.2)",offset:.2},{opacity:1,transform:"translateY(-28px)",offset:.75},{opacity:0,transform:"translateY(-55px)"}],{duration:1100,easing:"linear"})}
+// kind: claw, blast, roar, ult
+async function attack(kind,a,b,el,dmg,crit,color="#ffd23a"){
+ if(!arena())return;const from=spot(a),to=spot(b),hit=dmg>0,end=hit?to:{x:to.x+(a==="me"?90:-90),y:to.y-60},dx=end.x-from.x,dy=end.y-from.y;
+ const lunge=()=>{$(a)?.classList.add("lunge");setTimeout(()=>$(a)?.classList.remove("lunge"),280)};
+ if(calm){await wait(300)}
+ else if(kind==="claw"){lunge();await wait(220);if(!arena())return;beep([520,260],"sawtooth");
+  [-28,0,28].forEach((o,i)=>fx(`<svg width="110" height="130" viewBox="0 0 110 130"><path d="M95 5Q40 55 8 125Q60 75 95 5Z" fill="#fff" stroke="#ff3b30" stroke-width="3"/></svg>`,end.x+o,end.y,[{opacity:0,transform:"translate(30px,-40px) scale(.3)"},{opacity:1,transform:"scale(1)",offset:.4},{opacity:0,transform:"translate(-20px,28px) scale(1.1)"}],{duration:420,delay:i*70}));await wait(330)}
+ else if(kind==="blast"){lunge();fx(orb(GLOW[el],110),from.x,from.y,[{opacity:0,transform:"scale(.1)"},{opacity:1,transform:"scale(1)"},{opacity:0,transform:"scale(.4)"}],{duration:400});beep([300,420,560,700],"triangle");await wait(250);if(!arena())return;
+  for(let i=0;i<16;i++){const j=rand(-22,22);fx(`<div style="filter:drop-shadow(0 0 7px ${GLOW[el]})">${SHAPE[el](rand(16,30))}</div>`,from.x,from.y,[{opacity:0,transform:"scale(.4)"},{opacity:1,transform:`translate(${dx*.5+j}px,${dy*.5-35+j}px) rotate(180deg)`,offset:.5},{opacity:1,transform:`translate(${dx+j}px,${dy+j}px) rotate(360deg) scale(1.2)`}],{duration:430,delay:i*28})}await wait(650)}
+ else if(kind==="roar"){beep([160,130,100,80,60],"sawtooth");shake(7,700);for(let i=0;i<5;i++)fx(`<div style="width:90px;height:90px;border-radius:50%;border:7px solid ${i%2?"#ffd23a":"#fff"};box-shadow:0 0 20px #ffd23a"></div>`,from.x,from.y,[{opacity:1,transform:"scale(.2)"},{opacity:0,transform:"scale(4)"}],{duration:650,delay:i*110});await wait(450);if(!arena())return;
+  fx(orb("#ffd23a",90),from.x,from.y,[{opacity:1},{opacity:1,transform:`translate(${dx}px,${dy}px) scale(1.8)`}],{duration:330,easing:"ease-in"});await wait(340)}
+ else if(kind==="fire"){lunge();beep([120,150,130,170,140,190],"sawtooth");for(let i=0;i<46;i++){const t=i/46,j=rand(-34,34);fx(i%3?SHAPE[0](rand(18,34)):orb("#ff6a00",rand(30,55)),from.x,from.y-18,[{opacity:0,transform:"scale(.2)"},{opacity:1,offset:.25},{opacity:0,transform:`translate(${dx+j}px,${dy+j+18}px) rotate(${rand(-60,60)}deg) scale(1.8)`}],{duration:480,delay:i*16})}await wait(900)}
+ else if(kind==="ice"){lunge();beep([900,1100,1300,1500],"triangle");for(let i=0;i<24;i++){const j=rand(-35,35);fx(`<div style="width:9px;height:${rand(22,40)}px;background:linear-gradient(#fff,#5fd8ff);clip-path:polygon(50% 0,100% 60%,50% 100%,0 60%);"></div>`,from.x,from.y,[{opacity:0,transform:`rotate(${Math.atan2(dy,dx)+1.57}rad)`},{opacity:1,offset:.2},{opacity:1,transform:`translate(${dx+j}px,${dy+j}px) rotate(${Math.atan2(dy,dx)+1.57}rad) scale(1.3)`}],{duration:420,delay:i*24})}await wait(850)}
+ else if(kind==="bolt"){for(let i=0;i<3;i++){if(!arena())return;beep([1400,200,900],"sawtooth");flash("#fff9c0");fx(`<svg width="90" height="${Math.max(120,end.y+30)}" viewBox="0 0 90 200" preserveAspectRatio="none"><path d="M50 0L22 80H46L18 140H40L34 200L76 108H52L72 56H52L72 0Z" fill="#fff66a" stroke="#fff" stroke-width="4"/></svg>`,end.x+(i-1)*28,end.y/2,[{opacity:0},{opacity:1,offset:.15},{opacity:.2,offset:.5},{opacity:1,offset:.7},{opacity:0}],{duration:320});shake(6,200);await wait(210)}}
+ else if(kind==="meteor"){beep([200,150,110,80],"sawtooth");for(let i=0;i<9;i++){const x=end.x+rand(-60,60),y=end.y+rand(-30,30);fx(`<div style="width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#fff,${color} 50%,#5a2000);box-shadow:-14px -22px 16px ${color}"></div>`,x+150,y-230,[{opacity:1},{opacity:1,transform:"translate(-150px,230px) scale(1.4)",offset:.9},{opacity:0,transform:"translate(-150px,230px) scale(2.4)"}],{duration:430,delay:i*65,easing:"ease-in"})}await wait(700);shake(12);await wait(250)}
+ else if(kind==="drain"){beep([400,300,220,160],"sine");fx(`<div style="width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#000 35%,${color} 55%,transparent 72%)"></div>`,end.x,end.y,[{opacity:0,transform:"scale(.1)"},{opacity:1,transform:"scale(1.1) rotate(180deg)",offset:.6},{opacity:0,transform:"scale(.1) rotate(360deg)"}],{duration:950});for(let i=0;i<18;i++)fx(orb(color,24),end.x+rand(-50,50),end.y+rand(-50,50),[{opacity:0},{opacity:1,offset:.3},{opacity:0,transform:`translate(${-dx}px,${-dy}px)`}],{duration:600,delay:300+i*25});await wait(900)}
+ else if(kind==="beam"){beep([500,700,900,1200],"sine");await beam(from,end,color,40);await wait(150)}
+ else if(kind==="super"){beep([200,300,450,650,900,1300],"sawtooth");flash("#000c");fx(`<span class="dmg crit" style="font-size:2rem">${sigOf(B.me)}</span>`,190,120,[{opacity:0,transform:"scale(3)"},{opacity:1,transform:"scale(1)",offset:.25},{opacity:1,offset:.8},{opacity:0}],{duration:800});for(let i=0;i<24;i++){const q=i*.8;fx(orb(color,30),from.x,from.y,[{opacity:0,transform:`translate(${Math.cos(q)*150}px,${Math.sin(q)*150}px)`},{opacity:1}],{duration:450,delay:i*20})}await wait(850);if(!arena())return;flash(color);shake(18,1000);beam(from,end,color,85);for(let i=0;i<26;i++)fx(SHAPE[el](rand(18,36)),from.x,from.y,[{opacity:1},{opacity:0,transform:`translate(${dx+rand(-90,90)}px,${dy+rand(-90,90)}px) rotate(${rand(-300,300)}deg) scale(1.6)`}],{duration:600,delay:i*22});await wait(800)}
+ else{const c=B.f.boss.glow,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);flash(c);shake(14,1100);beep([90,120,160,220,300,420,200,90],"sawtooth");await wait(300);if(!arena())return;
+  fx(`<div style="width:${len*2}px;height:60px;border-radius:30px;background:linear-gradient(${c},#fff,${c});box-shadow:0 0 40px 15px ${c}"></div>`,from.x,from.y,[{opacity:0,transform:`rotate(${ang}rad) scale(0,.2)`},{opacity:1,transform:`rotate(${ang}rad) scale(1,1)`,offset:.35},{opacity:1,transform:`rotate(${ang}rad) scale(1,1.3)`,offset:.75},{opacity:0,transform:`rotate(${ang}rad) scale(1,0)`}],{duration:800});
+  for(let i=0;i<22;i++)fx(orb(c,rand(25,55)),rand(0,380),-30,[{opacity:1},{opacity:0,transform:`translate(${rand(-60,60)}px,${rand(250,420)}px)`}],{duration:rand(500,900),delay:i*30});await wait(550)}
+ if(!arena())return;
+ if(!hit){popText(to,"MISS");await wait(450);return}
+ burst(to,kind==="blast"?el:-1,kind==="ult"?26:crit?22:13);popText(to,(crit?"CRIT! ":"")+"-"+num(dmg),crit?"crit":"");if(crit||kind!=="claw")shake(crit?14:8);
+ $(b)?.classList.add("hit");beep([140,90],"sawtooth");await wait(550);$(b)?.classList.remove("hit")}
+function beam(from,to,c,h){const dx=to.x-from.x,dy=to.y-from.y,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);fx(`<div style="width:${len*2}px;height:${h}px;border-radius:${h}px;background:linear-gradient(${c},#fff,${c});box-shadow:0 0 35px 12px ${c}"></div>`,from.x,from.y,[{opacity:0,transform:`rotate(${ang}rad) scale(0,.2)`},{opacity:1,transform:`rotate(${ang}rad)`,offset:.35},{opacity:1,transform:`rotate(${ang}rad) scale(1,1.3)`,offset:.75},{opacity:0,transform:`rotate(${ang}rad) scale(1,0)`}],{duration:700});return wait(600)}
+function supportFx(kind,c){if(!arena()||calm)return;const p=spot("me");if(kind==="shield")fx(`<div style="width:190px;height:190px;border-radius:50%;border:6px solid #bff3ff;background:#6fd8ff44;box-shadow:0 0 30px #6fd8ff"></div>`,p.x,p.y,[{opacity:0,transform:"scale(.3)"},{opacity:1,transform:"scale(1)",offset:.4},{opacity:0,transform:"scale(1.1)"}],{duration:900});else for(let i=0;i<4;i++)fx(`<div style="width:150px;height:50px;border-radius:50%;border:5px solid ${c};box-shadow:0 0 15px ${c}"></div>`,p.x,p.y+70,[{opacity:1},{opacity:0,transform:"translateY(-150px) scale(.6)"}],{duration:700,delay:i*130})}
+function healFx(){if(!arena())return;const p=spot("me");if(!calm){fx(orb("#7dff7a",220),p.x,p.y,[{opacity:0},{opacity:.9},{opacity:0}],{duration:900});for(let i=0;i<14;i++)fx(`<span class="dmg heal">+</span>`,p.x+rand(-60,60),p.y+rand(0,60),[{opacity:0},{opacity:1,offset:.3},{opacity:0,transform:`translateY(-${rand(60,130)}px)`}],{duration:800,delay:i*45})}}
+async function move(m){
+ const b=B;if(!b||b.locked||b.over)return;
+ const st=styleOf(b.me),ult=m===4;
+ if(ult?b.rage<100:!st.m[m]||(st.m[m].uses&&!b.uses[m]))return;
+ const x=ult?{n:sigOf(b.me),a:"super",dm:st===STYLES[9]?7:3.4,acc:1,hits:1,fx:st.ult}:st.m[m];
+ b.locked=true;if(ult)b.rage=0;else if(x.uses)b.uses[m]--;render();
+ const mine=nameOf(b.me),theirs=fname(b.f),e=x.fx;paint(`${mine} used ${x.n}!`);
+ let dmg=0,n=0,cr=false;
+ if(x.dm){for(let h=0;h<x.hits;h++)if(Math.random()<x.acc){n++;const c=Math.random()<.12;cr=cr||c;dmg+=b.mp*x.dm*(c?1.7:1)*(.82+Math.random()*.36)}
+  const ef=m===0?1:eff(b.me.el,b.f.el);dmg=Math.round(dmg*ef*(b.boost?1.4:1));
+  await attack(x.a,"me","foe",b.me.el,dmg,cr,st.c);b.fh-=dmg;
+  paint(n?`${ult?"ULTIMATE! ":""}${cr?"CRITICAL HIT! ":""}${x.hits>1?n+" hits! ":""}${ef>1?"Super effective! ":ef<1?"Not very effective. ":""}${theirs} took ${num(dmg)} damage.`:`${mine} missed!`);
+  if(!ult&&n)b.rage=Math.min(100,b.rage+25)}
+ else{beep([523,659,784],"sine");supportFx(x.a,st.c);if(!ult)b.rage=Math.min(100,b.rage+15)}
+ if(!x.dm||n){const got=[];
+  if(e.burn){b.burn=Math.max(b.burn,e.burn);got.push("burning")}
+  if(e.poison){b.poison=Math.min(8,b.poison+e.poison);got.push("poisoned")}
+  if(e.stun&&Math.random()<e.stun*(b.f.boss?.6:1)&&!b.stunned){b.stun=1;got.push("stunned")}
+  let heal=(e.heal||0)*b.hm+(e.leech||0)*dmg;heal=Math.round(Math.min(b.hm-b.mh,heal));
+  if(heal>0){b.mh+=heal;healFx();if(arena())popText(spot("me"),"+"+num(heal),"heal")}
+  if(e.shield)b.shield=e.shield;if(e.boost)b.boost=e.boost+(x.dm?0:1);
+  if(got.length||!x.dm)paint(got.length?`${theirs} is ${got.join(" and ")}!`:`${mine} feels stronger!`)}
+ await wait(800);
+ if(b.fh>0&&(b.burn||b.poison)){const d=Math.round(b.mp*((b.burn?.2:0)+b.poison*.07));b.fh-=d;if(b.burn)b.burn--;if(arena()){burst(spot("foe"),-1,6);popText(spot("foe"),"-"+num(d))}paint(`${theirs} took ${num(d)} damage from burn and poison.`);await wait(700)}
+ if(b.fh<=0)return finish(true);
+ b.turn++;
+ if(b.stun){b.stun=0;b.stunned=true;paint(`${theirs} can't move!`);await wait(800)}
+ else{b.stunned=false;
+  if(b.f.boss&&!b.charge&&b.turn%4===3){b.charge=true;paint(`${theirs} is charging ${b.f.boss.ult}! Block or heal.`);beep([80,90,100,120],"sawtooth");arena()?.classList.add("charging");
+   if(arena()&&!calm){const p=spot("foe");for(let i=0;i<20;i++){const a=i*.9;fx(orb(b.f.boss.glow,26),p.x,p.y,[{opacity:0,transform:`translate(${Math.cos(a)*130}px,${Math.sin(a)*130}px)`},{opacity:1}],{duration:500,delay:i*35})}}await wait(1300)}
+  else{const big=b.charge,special=!big&&Math.random()<.4,fs=STYLES[R[b.f.r].sty[b.f.k]],fm=fs.m[special?1:0],ef=special?eff(b.f.el,b.me.el):1;b.charge=false;arena()?.classList.remove("charging");
+   const name=big?b.f.boss.ult:b.f.boss?(special?EL[b.f.el].n+" Blast":"Claw"):fm.n;paint(`${theirs} used ${name}!`);
+   const ok=big||!special||Math.random()<.85,c=ok&&!big&&Math.random()<.08;
+   const d=ok?Math.round(b.f.p*(big?1.9:special?1.3:1)*ef*(c?1.6:1)*(b.shield?.4:1)*(.8+Math.random()*.3)):0;
+   await attack(big?"ult":b.f.boss?(special?"blast":"claw"):fm.a,"foe","me",b.f.el,d,c,b.f.boss?b.f.boss.glow:fs.c);b.mh-=d;
+   if(d){b.rage=Math.min(100,b.rage+15);if(special&&!b.f.boss&&fm.fx.burn&&!b.shield)b.myburn=2;if(special&&!b.f.boss&&fm.fx.leech)b.fh=Math.min(b.f.max,b.fh+Math.round(d*.3))}
+   paint(ok?`${c?"CRITICAL HIT! ":""}${b.shield?"Blocked some! ":""}${mine} took ${num(d)} damage.`:`${theirs} missed!`)}}
+ await wait(700);
+ if(b.myburn&&b.mh>0){const d=Math.round(b.f.p*.1);b.mh-=d;b.myburn--;paint(`${mine} is hurt by the burn.`);await wait(600)}
+ if(b.shield)b.shield--;if(b.boost)b.boost--;
+ if(b.mh<=0)return finish(false);
+ b.locked=false;b.msg=`What will ${mine} do?`;render();
+}
+function finish(won){
+ B.over=true;const d=B.me;let drop=null;
+ if(won){const money=B.tower?towerPrize(d):prize(d,B.i);S.money+=money;S.earned+=money;S.wins++;S.streak++;quest("win",1);let up="";
+  if(d.lv<BATTLE_CAP){d.xp+=B.tower?2:Math.min(3,B.i+1);if(d.xp>=d.lv+1){d.xp=0;d.lv++;up=` ${nameOf(d)} grew to Lv ${d.lv}!`}}
+  if(B.f.boss){if(!S.beaten.includes(B.f.bi))S.beaten.push(B.f.bi);if(Math.random()<.35)drop=make(Math.max(3,Math.min(ADMIN-1,roll())))}
+  if(B.tower){if(B.tower%10===0)drop=make(Math.max(Math.min(ADMIN-1,3+Math.floor(B.tower/20)),Math.min(ADMIN-1,roll())));S.floor=B.tower+1;up+=` Tower floor ${B.tower} cleared!`}
+  if(drop)up+=" You got a prize egg!";
+  B.msg=`You won ${cash(money)}!${up}`;beep([523,523,659,784,1047])}
+ else{S.streak=0;B.msg=`${nameOf(d)} fainted. Try blocking, healing or upgrading Power.`;beep([300,220,160],"sawtooth")}
+ save();render();if(drop)reveal(drop,"Prize egg",true);
+}
+
+/* quests */
+const QT={hatch:["Hatch","eggs",[10,25,50],25],win:["Win","arena fights",[2,3,5],200],sell:["Sell","pets in the market",[2,4,6],150],fuse:["Do","fusions",[1,2,3],300],train:["Do","training reps",[10,20,30],40]};
+function fillQuests(){while(S.quests.length<3){const used=S.quests.map(q=>q.t),t=pick(Object.keys(QT).filter(k=>!used.includes(k))),need=pick(QT[t][2]);S.quests.push({t,need,have:0,reward:Math.round(need*QT[t][3]*(1+S.qdone*.15)*cashMult())})}}
+function quest(t,n){for(const q of S.quests)if(q.t===t)q.have=Math.min(q.need,q.have+n)}
+function questPanel(){fillQuests();return `<h2>Quests</h2>${S.quests.map((q,i)=>`<div class="up"><div><b>${QT[q.t][0]} ${q.need} ${QT[q.t][1]}</b><br><small>${q.have}/${q.need} done · reward ${cash(q.reward)}</small><div class="meter"><i style="width:${q.have/q.need*100}%"></i></div></div><button class="${q.have>=q.need?"main":""}" data-act="claim" data-i="${i}" ${q.have<q.need?"disabled":""}>Claim</button></div>`).join("")}`}
+
+/* shop */
+let C=null,sel=0;
+// look: skin, outfit, trim, hair colour, hair style, headwear, extra, outfit shape
+const CUST=[
+{name:"Mia",skin:"#f2c9a0",top:"#e0669a",trim:"#ffd1e3",hair:"#7a3d14",style:"tails",gear:"flower",extra:"",robe:"dress"},
+{name:"Old Bram",skin:"#e0ab7c",top:"#4b4aa8",trim:"#ffd45c",hair:"#e9edf2",style:"short",gear:"wizard",extra:"beard",robe:"robe"},
+{name:"Captain Rook",skin:"#b77c50",top:"#a8272f",trim:"#ffd45c",hair:"#231610",style:"long",gear:"pirate",extra:"patch",robe:"coat"},
+{name:"Zed",skin:"#8a5a38",top:"#2f8fd0",trim:"#fff",hair:"#17100c",style:"spiky",gear:"cap",extra:"",robe:"hoodie"},
+{name:"Lady Opal",skin:"#f6d6b8",top:"#7a46b8",trim:"#e9c8ff",hair:"#f2cc52",style:"long",gear:"tiara",extra:"",robe:"dress"},
+{name:"Ranger Finn",skin:"#d59a6a",top:"#3f7a34",trim:"#8a5a2a",hair:"#c2581c",style:"short",gear:"hood",extra:"",robe:"coat"},
+{name:"Granny Plum",skin:"#efc3a4",top:"#8d4a78",trim:"#f4e7c8",hair:"#cfd3dc",style:"bun",gear:"",extra:"specs",robe:"dress"},
+{name:"Sir Cedric",skin:"#a8714a",top:"#9aa7b8",trim:"#c9323c",hair:"#3a2412",style:"short",gear:"helm",extra:"moustache",robe:"armor"}];
+const KEEPER={skin:"#f2c9a0",top:"#e8ddc0",trim:"#3f7a34",hair:"#5a3012",style:"spiky",gear:"",extra:"moustache",robe:"apron"};
+function customer(){
+ const type=Math.random()<.5?"el":"r",top=S.dragons.reduce((a,d)=>Math.max(a,d.r),0),prev=C&&C.name;
+ const look=pick(CUST.filter(c=>c.name!==prev));
+ C={...look,type,want:type==="el"?rand(0,2):rand(0,top),gen:.85+Math.random()*.4,haggled:false,angry:false};
+ sel=0}
+const matches=d=>(C.type==="el"?d.el:d.r)===C.want;
+const offer=d=>Math.round(worth(d)*C.gen*(matches(d)?1.4:1));
+function person(p,mad){
+ const k='stroke="#24140c" stroke-width="2" stroke-linejoin="round"',sk=p.skin,h=p.hair,t=p.top,tr=p.trim,long=p.robe==="dress"||p.robe==="robe";
+ let o=`<svg viewBox="0 0 100 180" aria-hidden="true"><ellipse cx="50" cy="172" rx="34" ry="6" fill="#0004"/>`;
+ if(p.style==="long")o+=`<path d="M22 50Q16 12 50 12Q84 12 78 50L84 96Q70 104 66 80H34Q30 104 16 96Z" fill="${h}" ${k}/>`;
+ if(p.style==="tails")o+=`<path d="M28 34Q4 36 10 78Q22 66 30 60ZM72 34Q96 36 90 78Q78 66 70 60Z" fill="${h}" ${k}/>`;
+ if(p.gear==="hood")o+=`<path d="M18 74Q8 8 50 6Q92 8 82 74Z" fill="${t}" ${k}/>`;
+ if(!long)o+=`<path d="M35 128h13v38H35zM52 128h13v38H52z" fill="${p.robe==="armor"?"#7c8799":"#4a3a2c"}" ${k}/><path d="M30 163h19v10H28q-2-8 2-10zM51 163h19q5 2 2 10H51z" fill="#2a1a10" ${k}/>`;
+ for(const[x,d]of[[28,-1],[72,1]])o+=`<path d="M${x} 80Q${x+d*20} 92 ${x+d*17} 122L${x+d*6} 122Q${x+d*5} 102 ${x-d*4} 96Z" fill="${t}" ${k}/><circle cx="${x+d*12}" cy="127" r="7" fill="${sk}" ${k}/>`;
+ o+=long?`<path d="M30 80Q50 70 70 80L84 168Q50 178 16 168Z" fill="${t}" ${k}/><path d="M18 158Q50 168 82 158M50 118V170" stroke="${tr}" stroke-width="4" fill="none"/>`:`<path d="M29 80Q50 70 71 80L69 134Q50 140 31 134Z" fill="${t}" ${k}/>`;
+ o+=`<path d="M31 116Q50 122 69 116v8Q50 130 31 124Z" fill="${p.robe==="apron"?tr:"#5a3718"}"/><rect x="45" y="117" width="10" height="9" rx="2" fill="#ffd45c" ${k}/>`;
+ if(p.robe==="coat")o+=`<path d="M50 77L40 82L47 115H53L60 82Z" fill="#f4ead0" ${k}/><g fill="${tr}"><circle cx="36" cy="94" r="3"/><circle cx="36" cy="106" r="3"/><circle cx="64" cy="94" r="3"/><circle cx="64" cy="106" r="3"/></g>`;
+ if(p.robe==="hoodie")o+=`<path d="M36 78Q50 96 64 78M45 90v18M55 90v18" stroke="${tr}" stroke-width="3" fill="none"/>`;
+ if(p.robe==="apron")o+=`<path d="M37 88H63L68 150H32Z" fill="${tr}" ${k}/><path d="M37 88L32 76M63 88L68 76" stroke="${tr}" stroke-width="4"/><path d="M42 130h16v12H42z" fill="none" stroke="#2a1a10" stroke-width="2"/>`;
+ if(p.robe==="armor")o+=`<path d="M34 82H66L62 112L50 122L38 112Z" fill="#c9d2de" ${k}/><path d="M50 86v30M40 97h20" stroke="${tr}" stroke-width="6"/><circle cx="29" cy="83" r="10" fill="#c9d2de" ${k}/><circle cx="71" cy="83" r="10" fill="#c9d2de" ${k}/>`;
+ o+=`<path d="M43 66h14v14q-7 7-14 0z" fill="${sk}" ${k}/><circle cx="25" cy="48" r="6" fill="${sk}" ${k}/><circle cx="75" cy="48" r="6" fill="${sk}" ${k}/><ellipse cx="50" cy="46" rx="25" ry="27" fill="${sk}" ${k}/>`;
+ const hairTop={short:"M25 44Q22 15 50 17Q78 15 75 44Q66 26 52 30Q36 36 25 44Z",spiky:"M24 44L20 24L33 27L36 10L48 21L60 8L64 23L79 20L76 44Q64 28 50 31Q34 30 24 44Z",long:"M25 46Q22 15 50 17Q78 15 75 46Q62 24 44 28Q42 40 25 46Z",tails:"M25 46Q22 15 50 17Q78 15 75 46Q66 30 56 34L50 27L42 36Q34 30 25 46Z",bun:"M25 44Q24 18 50 19Q76 18 75 44Q62 28 50 30Q38 28 25 44Z"}[p.style];
+ if(p.style==="bun")o+=`<circle cx="50" cy="15" r="12" fill="${h}" ${k}/>`;
+ o+=`<path d="${hairTop}" fill="${h}" ${k}/>`;
+ for(const x of[40,60])o+=p.extra==="patch"&&x===60?`<path d="M27 34L74 54" stroke="#17100c" stroke-width="2.5"/><circle cx="60" cy="48" r="7" fill="#17100c"/>`:`<ellipse cx="${x}" cy="48" rx="5.5" ry="6" fill="#fff" ${k}/><circle cx="${x}" cy="49" r="3" fill="#2a170c"/><circle cx="${x-1}" cy="47.5" r="1.2" fill="#fff"/><path d="M${x-7} ${mad?(x<50?36:42):39}L${x+7} ${mad?(x<50?42:36):38}" stroke="${h==="#e9edf2"?"#9aa":h}" stroke-width="2.8" stroke-linecap="round"/>`;
+ o+=`<path d="M49 52q-3 7 3 7" fill="none" stroke="#8a4a30" stroke-width="1.8"/><circle cx="33" cy="58" r="4" fill="#ff7a6a" opacity=".45"/><circle cx="67" cy="58" r="4" fill="#ff7a6a" opacity=".45"/><path d="${mad?"M43 68Q50 61 57 68":"M42 63Q50 73 58 63Q50 66 42 63Z"}" fill="${mad?"none":"#8a2030"}" stroke="#4a1018" stroke-width="2" stroke-linecap="round"/>`;
+ if(p.extra==="beard")o+=`<path d="M28 54Q36 66 50 61Q64 66 72 54Q76 88 50 108Q24 88 28 54Z" fill="${h}" ${k}/><path d="M43 69Q50 73 57 69" stroke="#4a1018" stroke-width="2" fill="none"/>`;
+ if(p.extra==="moustache")o+=`<path d="M50 61Q40 55 34 66Q43 68 50 63Q57 68 66 66Q60 55 50 61Z" fill="${h}" ${k}/>`;
+ if(p.extra==="specs")o+=`<g fill="#bfe8ff33" stroke="#5a3a10" stroke-width="2.2"><circle cx="40" cy="48" r="9"/><circle cx="60" cy="48" r="9"/><path d="M49 48h2"/></g>`;
+ const g={wizard:`<path d="M24 30Q42 16 44 -2L66 6Q56 14 76 30Z" fill="${t}" ${k}/><ellipse cx="50" cy="30" rx="36" ry="6" fill="${t}" ${k}/>${star(52,17,6,"#ffd45c")}`,pirate:`<path d="M16 28Q26 26 28 14Q50 -4 72 14Q74 26 84 28Q50 38 16 28Z" fill="#1e1620" ${k}/><circle cx="50" cy="17" r="5" fill="#fff"/>`,cap:`<path d="M26 32Q26 10 50 11Q74 10 74 32Z" fill="#e5483c" ${k}/><path d="M50 30Q82 24 88 35Q70 38 50 33Z" fill="#b82c24" ${k}/>`,tiara:`<path d="M32 26L36 13L43 21L50 7L57 21L64 13L68 26Q50 19 32 26Z" fill="#ffd45c" ${k}/><circle cx="50" cy="18" r="3" fill="#38d6ff"/>`,flower:[0,72,144,216,288].map(a=>`<circle cx="${70+6*Math.cos(a*.01745)}" cy="${24+6*Math.sin(a*.01745)}" r="5" fill="#fff"/>`).join("")+`<circle cx="70" cy="24" r="4" fill="#ffd45c"/>`,helm:`<path d="M46 12Q56 -8 76 6Q60 6 56 18Z" fill="${tr}" ${k}/><path d="M23 42Q20 10 50 11Q80 10 77 42L68 32H32Z" fill="#c9d2de" ${k}/>`,hood:`<path d="M24 44Q20 10 50 10Q80 10 76 44Q66 20 50 22Q34 20 24 44Z" fill="${t}" ${k}/>${leaf(60,14,-30,1)}`}[p.gear]||"";
+ return o+g+"</svg>"}
+VIEW.shop=()=>{
+ if(!C)customer();const d=S.dragons.find(x=>x.id===sel);
+ const want=C.type==="el"?`a ${EL[C.want].n} dragon`:`a dragon of ${R[C.want].n} rarity`;
+ const line=C.angry?"Too expensive! I'm leaving.":d?`I'll pay ${cash(offer(d))} for ${nameOf(d)}.${matches(d)?" Just what I wanted!":""}`:`Hi, I'm ${C.name}. I'd love ${want}. I pay extra for that!`;
+ return `<div class="shop"><div class="awning"><b>Pet Market</b></div><div class="shelf">${["#6fe0ff","#ff7aa8","#9dff7a","#ffd35a","#c69bff","#ff9a5a"].map(c=>`<i style="background:${c}"></i>`).join("")}</div>
+ <div class="floor">${person(C,C.angry)}<div class="bubble">${line}</div><div>${d?art(d):person(KEEPER)}</div></div><div class="counter"></div></div>
+ <div class="textbox">${note||"Tap a dragon below to show it to your customer."}</div>
+ <div class="row"><button class="main" data-act="sell" ${d&&!C.angry?"":"disabled"}>Sell</button><button data-act="haggle" ${d&&!C.haggled&&!C.angry?"":"disabled"}>Haggle for more</button></div>
+ <button data-act="next">Next customer</button>
+ <div class="panel"><small>Sold: ${S.sold}. Total earned from shop and battles: ${cash(S.earned)}.</small><div class="grid">${cards(byPow().filter(x=>!B||B.me!==x),"show",sel)||"<small>Nothing to sell yet.</small>"}</div></div>`};
+let armed=0;
+function sell(){
+ const d=S.dragons.find(x=>x.id===sel);if(!d||C.angry||(B&&B.me===d))return;
+ if(d.r>=3&&armed!==d.id){armed=d.id;note=`${nameOf(d)} is ${R[d.r].n}. Tap Sell again to confirm.`;return render()}
+ const m=offer(d),who=C.name;S.money+=m;S.earned+=m;S.sold++;quest("sell",1);S.dragons=S.dragons.filter(x=>x!==d);if(last===d)last=null;armed=0;save();beep([988,1319],"triangle");
+ customer();note=`${who} bought ${nameOf(d)} for ${cash(m)}. A new customer walked in.`;render()}
+function haggle(){if(C.haggled||!sel)return;C.haggled=true;armed=0;
+ if(Math.random()<.6){C.gen*=1.2;note="Deal! The offer went up 20%.";beep([660,880])}
+ else if(Math.random()<.5){C.angry=true;note="The customer got upset. Call the next one.";beep([200,150],"sawtooth")}
+ else note="They won't pay more, but the offer stands.";render()}
+
+/* fuse */
+let FR=0,fused=null;
+const fodder=r=>S.dragons.filter(d=>d.r===r&&(!B||B.me!==d)).sort((a,b)=>dressed(a)-dressed(b)||a.m-b.m||pow(a)-pow(b));
+VIEW.fuse=()=>{const have=fodder(FR),next=R[FR+1];
+ return `<div class="panel center"><h2>Fuse machine</h2><div>Put in 4 dragons of one rarity and get 1 of the next rarity.</div>
+ <div class="chips">${R.slice(0,-2).map((r,i)=>`<button class="${i===FR?"sel":""}" style="--rc:${r.c}" data-act="fr" data-i="${i}">${r.n} ${fodder(i).length}/4</button>`).join("")}</div>
+ <div class="machine" id="machine" style="--rc:${next.c}"><div class="slots">${[0,1,2,3].map(i=>`<div class="slot" style="--rc:${have[i]?R[FR].c:"#566090"}">${have[i]?art(have[i]):"+"}</div>`).join("")}</div><div class="core">${fused&&fused.r===FR+1?art(fused):"?"}</div><b class="tag">Makes 1 ${next.n}</b></div>
+ <button class="main" data-act="fuse" ${have.length<4?"disabled":""}>Fuse 4 ${R[FR].n}</button>
+ <div>${note||"The machine uses your 4 weakest of that rarity."}</div></div>`};
+async function fuse(){
+ const four=fodder(FR).slice(0,4);if(busy||four.length<4)return;busy=true;fused=null;render();
+ $("machine").classList.add("fusing");$("screen").querySelectorAll("button").forEach(b=>b.disabled=true);beep([200,300,400,500,600,700,800],"sawtooth");
+ await wait(1600);
+ S.dragons=S.dragons.filter(d=>!four.includes(d));if(four.includes(last))last=null;
+ fused=make(FR+1);quest("fuse",1);save();busy=false;note=`You made ${nameOf(fused)}, ${R[fused.r].n}, ${num(fused.power)} power!`;
+ render();reveal(fused,"Fusion complete");
+}
+
+VIEW.dex=()=>`<div class="panel"><h2>Your bag (${S.dragons.length})</h2><small>Eggs hatched: ${num(S.hatched)}. Battles won: ${S.wins}. Win fights to reach Lv ${BATTLE_CAP}, then use the Train tab to reach Lv ${MAXLV}.</small><div class="grid">${cards(byPow(),"use")||"<small>Your bag is empty. Hatch an egg.</small>"}</div><small>Tap one to make it your fighter.</small></div>`;
+VIEW.codes=()=>`<div class="panel center"><h2>Secret Codes</h2>
+<div>Enter a special code below to claim rewards.</div>
+<label>Code<input id="codein" type="text" maxlength="32" placeholder="Type a code..." autocomplete="off" autocapitalize="characters"></label>
+<button class="main" data-act="redeem">Redeem Code</button>
+<div id="codemsg" class="big">${note||"Codes are case-insensitive."}</div>
+<small>Try seasonal or event codes for free cash and dragons!</small></div>`;
+VIEW.board=()=>{
+ const accs=accounts(),rows=[];
+ for(const name of Object.keys(accs)){
+  try{
+   const raw=sget(saveKey(name));const d=parse(raw);
+   if(!valid(d))continue;
+   const s=load(d);
+   const topR=s.found.reduce((m,c,i)=>c>0?Math.max(m,i):m,-1);
+   const bestPow=s.dragons.length?Math.max(...s.dragons.map(x=>powOf(x,s.up))):0;
+   rows.push({name,money:s.money,wins:s.wins,hatched:s.hatched,topR,bestPow,n:s.dragons.length,floor:s.floor||1});
+  }catch(e){}
+ }
+ rows.sort((a,b)=>b.money-a.money||b.wins-a.wins||b.bestPow-a.bestPow);
+ const me=user;
+ return `<div class="panel"><h2>Local Leaderboard</h2>
+ <small>Ranks accounts saved in this browser by money (then wins). Your account is highlighted.</small>
+ ${rows.length?`<div class="scroll"><table><tr><th>#</th><th>Player</th><th>Money</th><th>Wins</th><th>Pets</th><th>Best power</th><th>Top rarity</th><th>Tower</th></tr>
+ ${rows.map((r,i)=>`<tr style="${r.name===me?"background:#2a5a30;font-weight:800":""}"><td>${i+1}</td><td>${r.name}${r.name===me?" (you)":""}</td><td>${cash(r.money)}</td><td>${num(r.wins)}</td><td>${r.n}</td><td>${num(r.bestPow)}</td><td class="tag" style="--rc:${r.topR>=0?R[r.topR].c:"#888"}">${r.topR>=0?R[r.topR].n:"—"}</td><td>${r.floor}</td></tr>`).join("")}
+ </table></div>`:`<div class="center">No other accounts found yet. Create more accounts on this device to fill the ranks.</div>`}
+ <small>Only accounts stored in this browser appear here. Export/import saves to move progress between devices.</small></div>`;
+};
+
+const upCost=i=>Math.round(UP[i].base*1.6**S.up[i]);
+VIEW.up=()=>`<div class="panel"><h2>Upgrades</h2>${UP.map((u,i)=>`<div class="up"><div><b>${u.n}</b> Lv ${S.up[i]}/${u.max}<br><small>${u.d}</small></div><button data-act="buyUp" data-i="${i}" ${S.up[i]>=u.max||S.money<upCost(i)?"disabled":""}>${S.up[i]>=u.max?"Maxed":cash(upCost(i))}</button></div>`).join("")}</div>`;
+
+let styled=0,slot="hat";
+VIEW.style=()=>{
+ const list=byPow(),d=list.find(x=>x.id===styled)||list[0];
+ if(!d)return `<div class="panel center">Hatch something first, then dress it up here.</div>`;styled=d.id;
+ return `<div class="panel center"><h2>Style shop</h2><div class="view" style="--rc:${R[d.r].c}">${art(d)}</div><b>${nameOf(d)}</b>
+ <div class="chips">${Object.entries(COS).map(([k,g])=>`<button class="${k===slot?"sel":""}" data-act="slotTab" data-s="${k}">${g.n}</button>`).join("")}</div>
+ <div class="grid">${COS[slot].items.map(([id,n,price])=>{const own=S.owned.includes(id),on=d.cos[slot]===id;return `<button class="card ${on?"sel":""}" style="--rc:#7c89b8" data-act="wear" data-id="${id}" ${!own&&S.money<price?"disabled":""}>${art({...d,m:0,cos:{[slot]:id}})}<b>${n}</b><small>${on?"Wearing (tap to remove)":own?"Owned (tap to wear)":cash(price)}</small></button>`}).join("")}</div>
+ <small>Buy an item once and wear it on any pet.</small></div>
+ <div class="panel"><h2>Who to dress up</h2><div class="grid">${cards(list,"dress",d.id)}</div></div>`};
+function wearItem(id){
+ const d=S.dragons.find(x=>x.id===styled),it=COS[slot].items.find(i=>i[0]===id);if(!d||!it)return;
+ if(!S.owned.includes(id)){if(S.money<it[2])return;S.money-=it[2];S.owned.push(id);beep([988,1319],"triangle")}
+ if(d.cos[slot]===id)delete d.cos[slot];else d.cos[slot]=id;save();render()}
+
+let adminOpen=false;
+const A={money:1000000,c:-1,r:10,m:0,el:0,count:1,k:0,lv:1};
+const sel_=(key,label,opts)=>`<label>${label}<select data-a="${key}">${opts.map(([v,t])=>`<option value="${v}" ${+A[key]===v?"selected":""}>${t}</option>`).join("")}</select></label>`;
+VIEW.admin=()=>!adminOpen?`<div class="panel center"><h2>Admin panel is locked</h2><label>Password<input type="password" id="pw" inputmode="numeric" autocomplete="off"></label><button class="main" data-act="unlock">Unlock</button><div id="pwmsg">${note}</div></div>`:`<div class="panel"><h2>⚡ Admin Panel (OP)</h2><div id="anote" class="big">${note}</div>
+<label>Money amount<input type="number" data-a="money" value="${A.money}" min="0"></label>
+<div class="row"><button data-act="aAdd">Add money</button><button data-act="aSet">Set money to this</button><button data-act="aMaxMoney">Max money ($1e15)</button></div></div>
+<div class="panel"><h2>Give a pet</h2><div class="center">${art({r:+A.r,k:+A.k,c:+A.c,m:+A.m,cos:{}}).replace("<svg",'<svg width="150" height="150"')}</div>
+<div class="row">${sel_("c","Type",[[-1,"Dragon"],...CRIT.map((n,i)=>[i,n])])}${sel_("r","Rarity",R.map((r,i)=>[i,r.n]))}
+${+A.c<0?sel_("k","Dragon name",R[+A.r].names.map((n,i)=>[i,n])):""}${sel_("m","Mutation",MUT.map((m,i)=>[i,m.n||"None"]))}
+${sel_("el","Element",EL.map((e,i)=>[i,e.n]))}<label>How many (1–100)<input type="number" data-a="count" value="${A.count}" min="1" max="100"></label><label>Pet level (1–100)<input type="number" data-a="lv" value="${A.lv}" min="1" max="100"></label></div>
+<button class="main" data-act="aGive">Give it to me</button>
+<div class="row"><button data-act="aGiveMythic">Give Mythic</button><button data-act="aGiveCosmic">Give Cosmic</button><button data-act="aGiveSecret">Give Secret</button><button data-act="aGiveAdmin">Give Admin dragon</button></div></div>
+<div class="panel"><h2>Mass unlocks</h2>
+<div class="row"><button class="main" data-act="aAllDragons">Unlock ALL dragons</button><button data-act="aMaxDragons">Max level every pet</button></div>
+<div class="row"><button data-act="aUp">Max all upgrades</button><button data-act="aCos">Unlock all cosmetics</button><button data-act="aEggs">Unlock all 25 eggs</button><button data-act="aFree">Unlock free + auto roll</button></div>
+<div class="row"><button data-act="aBeatBosses">Beat all bosses</button><button data-act="aFloor">Set tower floor 100</button><button data-act="aGodMode">GOD MODE (everything)</button></div>
+<div class="row"><button data-act="aMoneyB">+$1 Billion</button><button data-act="aMoneyT">+$1 Trillion</button><button data-act="aPower10">All pet power x10</button><button data-act="aRainbow">Make all pets Rainbow</button><button data-act="aSetLv">Set all pets to level above</button><button data-act="aEvery">One of EVERY rarity (Rainbow Lv 100)</button><button data-act="aMine">Max pickaxe</button><button data-act="aCool">Clear cooldowns</button><button data-act="aAdvent">Open advent calendar</button><button data-act="aTower">Tower +10 floors</button></div>
+<h2>Give any rarity</h2><div class="row">${R.map((r,i)=>`<button data-act="aGiveR" data-r="${i}">${r.n}</button>`).join("")}</div>
+<button data-act="aClear">${armed===-2?"Tap again to delete ALL pets":"Delete all pets"}</button><button data-act="lock">Lock admin panel</button><button data-act="reset">${armed===-1?"Tap again to erase everything":"Start over"}</button></div>`;
+const done=t=>{note=t;save();beep([660,990]);render()};
+const money=()=>Math.min(1e15,Math.max(0,Math.floor(+A.money||0)));
+
+const ACT={
+ unlock:()=>{if($("pw").value===PASS){adminOpen=true;note="";beep([523,784,1047]);render()}else{note="Wrong password. Try again.";beep([200,140],"sawtooth");render()}},
+ lock:()=>{adminOpen=false;note="";render()},
+ tower:()=>startFight(0,S.floor),again:()=>{const{i,tower}=B;B=null;startFight(i,tower?S.floor:0)},
+ claim:e=>{const q=S.quests[+e.i];if(!q||q.have<q.need)return;S.money+=q.reward;S.qdone++;S.quests.splice(+e.i,1);fillQuests();note=`Quest complete! You got ${cash(q.reward)}.`;save();beep([523,659,784,1047]);render()},
+ hatch,auto:()=>{auto=!auto;render();if(auto)autoLoop()},
+ slot:()=>{if(S.slots<25&&S.money>=slotCost()){batch=[];S.money-=slotCost();S.slots++;note=`You can now hatch ${S.slots} eggs at once!`;save();beep([523,784,1047]);render()}},
+
+ pick:e=>{chosen=+e.id;render();scrollTo({top:0})},fight:e=>startFight(+e.i),move:e=>move(+e.m),
+ run:()=>{if(B&&!B.locked){B=null;S.streak=0;save();render()}},leave:()=>{B=null;render()},
+ show:e=>{sel=+e.id;armed=0;note="";if(!C||C.angry){customer();sel=+e.id}render();scrollTo({top:0})},sell,haggle,next:()=>{customer();note="A new customer walked in.";armed=0;render()},
+ fr:e=>{FR=+e.i;note="";fused=null;render()},fuse,
+ use:e=>{if(!B)chosen=+e.id;tab="battle";note="";render();scrollTo({top:0})},
+ buyUp:e=>{const i=+e.i,c=upCost(i);if(S.up[i]<UP[i].max&&S.money>=c){S.money-=c;S.up[i]++;save();beep([523,784,1047]);render()}},
+ slotTab:e=>{slot=e.s;render()},dress:e=>{styled=+e.id;render();scrollTo({top:0})},wear:e=>wearItem(e.id),
+ aAdd:()=>{S.money+=money();done(`Added ${cash(money())}`)},aSet:()=>{S.money=money();done(`Money set to ${cash(money())}`)},
+ aGive:()=>{const n=Math.min(100,Math.max(1,Math.floor(+A.count||1)));let d;for(let i=0;i<n;i++)d=make(+A.r,{c:+A.c,m:+A.m,el:+A.el,k:Math.min(+A.k,R[+A.r].names.length-1),lv:lvA()});trim();done(`Got ${n} × ${nameOf(d)}`);reveal(d,"Admin gift",true)},
+ aUp:()=>{S.up=UP.map(u=>u.max);done("All upgrades maxed")},aCos:()=>{S.owned=Object.values(COS).flatMap(g=>g.items.map(i=>i[0]));done("All cosmetics unlocked")},
+ aEggs:()=>{S.slots=25;done("25 eggs unlocked")},aFree:()=>{S.hatched=Math.max(1000,S.hatched);done("Free rolls and auto roll unlocked")},
+ aMaxMoney:()=>{S.money=1e15;done("Money maxed to $1,000,000,000,000,000")},
+ aGiveMythic:()=>{const d=make(5,{m:Math.random()<.3?2:0});done(`Got Mythic: ${nameOf(d)}`);reveal(d,"Admin gift",true)},
+ aGiveCosmic:()=>{const d=make(8,{m:Math.random()<.25?3:1});done(`Got Cosmic: ${nameOf(d)}`);reveal(d,"Admin gift",true)},
+ aGiveSecret:()=>{const d=make(9,{m:Math.random()<.4?2:0});done(`Got Secret: ${nameOf(d)}`);reveal(d,"Admin gift",true)},
+ aGiveAdmin:()=>{const d=make(ADMIN,{m:3});done(`Got the Admin dragon: ${nameOf(d)}`);reveal(d,"Admin gift",true)},
+ aAllDragons:()=>{
+  let n=0;
+  // One Rainbow Lv 100 copy of EVERY named dragon in EVERY rarity (including Admin). Rainbow pets are never auto-sold, and the bag trim is skipped so you keep all of them.
+  for(let r=0;r<R.length;r++)for(let k=0;k<R[r].names.length;k++){make(r,{k,c:-1,m:3,lv:MAXLV});n++}
+  // One of each critter variant at Rare
+  for(let c=0;c<CRIT.length;c++){make(3,{c,m:3,lv:MAXLV});n++}
+  for(let i=0;i<R.length;i++)S.found[i]=Math.max(S.found[i],R[i].names.length);
+  done(`Unlocked ${n} dragons: every dragon of every rarity is now in your bag (Rainbow, Lv ${MAXLV})!`);
+ },
+ aMaxDragons:()=>{S.dragons.forEach(d=>{d.lv=MAXLV;d.xp=0;d.txp=0;d.power=Math.max(d.power,Math.round(R[d.r].hi*MUT[d.m].p))});done("Every pet is now Lv "+MAXLV+" with boosted power")},
+ aBeatBosses:()=>{S.beaten=BOSSES.map((_,i)=>i);done(`All ${BOSSES.length} bosses marked as beaten`)},
+ aFloor:()=>{S.floor=100;done("Tower floor set to 100")},
+ aGodMode:()=>{
+  S.money=1e15;S.up=UP.map(u=>u.max);S.slots=25;S.hatched=Math.max(1000,S.hatched);S.pick=MP.length-1;S.mineReady=0;S.advOpen=true;
+  S.owned=Object.values(COS).flatMap(g=>g.items.map(i=>i[0]));
+  S.beaten=BOSSES.map((_,i)=>i);S.floor=Math.max(S.floor,50);
+  // Give strong set
+  for(let r=5;r<ADMIN;r++)for(let k=0;k<Math.min(3,R[r].names.length);k++)make(r,{k,m:2,lv:100});
+  make(ADMIN,{m:3,lv:10});
+  for(let i=0;i<R.length;i++)S.found[i]=Math.max(S.found[i],5);
+  trim();done("GOD MODE activated — max money, upgrades, cosmetics, free rolls, bosses beaten, and top dragons!");
+ },
+ redeem:()=>{
+  const raw=($("codein")||{}).value||"";
+  const code=raw.trim().toUpperCase();
+  if(!code){note="Type a code first.";return render()}
+  if(S.codes.includes(code)){note="You already redeemed that code.";beep([200,140],"sawtooth");return render()}
+  if(code==="280514"){
+   S.codes.push(code);S.money+=1e9;note="Code redeemed! You got $1,000,000,000!";save();beep([523,659,784,1047,1319],"triangle");render();
+  }else if(code==="CHRISTMAS"){
+   S.codes.push(code);
+   S.money+=5000;
+   const d=make(3); // Epic
+   note=`🎄 Christmas code redeemed! +$5,000 and an Epic dragon: ${nameOf(d)}!`;
+   save();beep([523,659,784,1047,1319],"triangle");
+   render();reveal(d,"Christmas Gift",true);
+  }else{
+   note=`"${raw.trim()}" is not a valid code. Try again!`;
+   beep([200,140],"sawtooth");render();
+  }
+ },
+ reset:()=>{if(armed!==-1){armed=-1;return render()}const m=S.mute;S=fresh();S.mute=m;T=null;B=C=last=fused=null;adminOpen=false;batch=[];auto=false;armed=0;note="";tab="hatch";save();render()}
+};
+$("screen").onclick=e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled&&!busy)ACT[b.dataset.act](b.dataset)};
+$("screen").onchange=e=>{const t=e.target;if(t.id==="autoSell"){S.autoSell=+t.value;save()}else if(t.id==="dt"){D.t=+t.value;render()}else if(t.dataset.a){A[t.dataset.a]=t.value;if(t.tagName==="SELECT")render()}};
+$("screen").onkeydown=e=>{if(e.key==="Enter"){if(e.target.id==="pw")ACT.unlock();else if(e.target.id==="codein")ACT.redeem();else if(e.target.id==="gbet")ACT.gspin()}};
+/* gamble wheel: 36 slices, 18 red and 18 green, pick a color and a bet */
+const G={color:"red",bet:100,rot:0,hist:[],msg:"Pick red or green, enter a bet and spin. If it lands on your color you double your bet. If not, you lose it."};
+const gsync=()=>{const i=$("gbet");if(i)G.bet=Math.max(0,Math.floor(+i.value||0))};
+const CASINO={};CASINO.wheel=()=>`<h2>Wheel of luck</h2>
+ <div class="wheelbox" id="wbox"><div class="ptr" id="ptr"></div><div class="wheel" id="wheel" style="transform:rotate(${G.rot}deg)"></div></div>
+ <div class="textbox">${G.msg}</div>
+ <div class="row"><button class="gr ${G.color==="red"?"pickd":""}" data-act="gcolor" data-c="red">Bet on RED</button><button class="gg ${G.color==="green"?"pickd":""}" data-act="gcolor" data-c="green">Bet on GREEN</button></div>
+ <label>Bet amount<input id="gbet" type="number" min="1" step="1" value="${G.bet}" inputmode="numeric"></label>
+ <div class="row"><button data-act="gq" data-v="quarter">25% of money</button><button data-act="gq" data-v="half">Half bet</button><button data-act="gq" data-v="dbl">Double bet</button><button data-act="gq" data-v="max">All in</button></div>
+ <button class="main" data-act="gspin" ${S.money<1?"disabled":""}>Spin: ${G.color.toUpperCase()} for ${cash(G.bet)}</button>
+ ${G.hist.length?`<div class="chips">${G.hist.map(h=>`<span class="dot ${h==="red"?"gr":"gg"}"></span>`).join("")}</div><small>Last results, newest first</small>`:""}
+ <small>Win: you get back double your bet. Lose: the bet is gone. It's a fair 50/50 wheel.</small>`;
+async function gspin(){
+ gsync();if(busy)return;
+ if(G.bet<1){G.msg="Enter a bet of at least $1.";return render()}
+ if(G.bet>S.money){G.msg="You don't have that much money.";return render()}
+ const bet=G.bet,pickC=G.color,slice=rand(0,35),res=slice%2?"green":"red";
+ busy=true;S.money-=bet;save();head();
+ $("screen").querySelectorAll("button").forEach(b=>b.disabled=true);
+ const w=$("wheel"),cur=G.rot%360,jit=rand(-35,35)/10,target=G.rot+360*6+(((360-(slice*10+5+jit)-cur)%360)+360)%360;
+ G.rot=target;w.classList.add("spin");$("wbox")?.classList.add("spinning");void w.offsetWidth;w.style.transform=`rotate(${target}deg)`;beep([300,360,420]);if(!calm)for(let i=1;i<=30;i++)setTimeout(()=>{const p=$("ptr");if(!p)return;beep([700+i*8]);p.animate([{transform:"translateX(-50%) rotate(0)"},{transform:"translateX(-50%) rotate(-22deg)"},{transform:"translateX(-50%) rotate(0)"}],{duration:90})},4200*(i/30)**2);
+ await wait(calm?600:4300);busy=false;
+ G.hist.unshift(res);G.hist=G.hist.slice(0,12);
+ if(res===pickC){S.money+=bet*2;G.msg=`It landed on ${res.toUpperCase()}! You win ${cash(bet)} and get ${cash(bet*2)} back.`;beep([523,659,784,1047],"triangle")}
+ else{G.msg=`It landed on ${res.toUpperCase()}. You lost ${cash(bet)}.`;beep([300,220,160],"sawtooth")}
+ G.bet=Math.max(1,Math.min(bet,Math.floor(S.money)));save();render();$("wbox")&&sparkle($("wbox"),res==="red"?"#ff5a6a":"#5aff9a",res===pickC?36:10)}
+Object.assign(ACT,{
+ gcolor:e=>{gsync();G.color=e.c;render()},
+ gq:e=>{gsync();G.bet=e.v==="half"?Math.max(1,Math.floor(G.bet/2)):e.v==="dbl"?Math.min(Math.floor(S.money),G.bet*2):e.v==="max"?Math.floor(S.money):Math.max(1,Math.floor(S.money/4));render()},
+ gspin});
+/* ===== casino games, mining, advent calendar, christmas look ===== */
+function sparkle(el,col,n=24){if(calm||!el)return;const r=el.getBoundingClientRect(),m=Math.min(r.width,300)*.6;for(let i=0;i<n;i++){const s=document.createElement("i");s.className="spk";s.style.background=col;s.style.boxShadow="0 0 8px "+col;el.appendChild(s);const a=Math.random()*6.283,d=30+Math.random()*m;s.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d}px)) scale(.2)`,opacity:0}],{duration:600+Math.random()*600,easing:"ease-out"}).onfinish=()=>s.remove()}}
+const lockUI=()=>$("screen").querySelectorAll("button").forEach(b=>b.disabled=true);
+const betBox=()=>`<label>Bet amount<input id="gbet" type="number" min="1" step="1" value="${G.bet}" inputmode="numeric"></label>${G.warn?`<small style="color:#ff9a9a">${G.warn}</small>`:""}<div class="row"><button data-act="gq" data-v="quarter">25% of money</button><button data-act="gq" data-v="half">Half bet</button><button data-act="gq" data-v="dbl">Double bet</button><button data-act="gq" data-v="max">All in</button></div>`;
+const okBet=()=>{gsync();G.warn=G.bet<1?"Enter a bet of at least $1.":G.bet>S.money?"You don't have that much money.":"";if(G.warn){render();return false}return true};
+const keepBet=b=>{G.bet=Math.max(1,Math.min(b,Math.floor(S.money)))};
+let CG="wheel";
+const GAMES=[["wheel","Wheel"],["bj","Blackjack"],["slots","Slots"],["dice","Dice"],["coin","Coin flip"]];
+VIEW.gamble=()=>`<div class="panel center"><h2>Casino</h2><div class="chips">${GAMES.map(([k,n])=>`<button class="${k===CG?"sel":""}" data-act="cgame" data-g="${k}">${n}</button>`).join("")}</div><div class="big">Cash: ${cash(S.money)}</div></div><div class="panel center">${CASINO[CG]()}</div>`;
+
+/* blackjack */
+let BJ={phase:"bet",p:[],d:[],bet:0,msg:"Place your bet and deal."},deck=[];
+const SU=["♠","♥","♦","♣"],RK=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const newDeck=()=>{deck=[];for(let s=0;s<4;s++)for(let r=0;r<13;r++)deck.push({s,r});for(let i=deck.length-1;i>0;i--){const j=rand(0,i);[deck[i],deck[j]]=[deck[j],deck[i]]}};
+const draw=()=>{if(deck.length<12)newDeck();const c=deck.pop();c.fresh=true;return c};
+const cval=c=>c.r===0?11:Math.min(10,c.r+1);
+const total=h=>{let t=h.reduce((a,c)=>a+cval(c),0),a=h.filter(c=>c.r===0).length;while(t>21&&a){t-=10;a--}return t};
+const cardH=(c,hide)=>{if(hide)return `<div class="pc back"></div>`;const cl=`pc ${c.s===1||c.s===2?"rd":""} ${c.fresh?"deal":""}`;c.fresh=false;return `<div class="${cl}"><b>${RK[c.r]}</b><span>${SU[c.s]}</span></div>`};
+CASINO.bj=()=>{const play=BJ.phase==="play",hand=(h,hid)=>h.map((c,i)=>cardH(c,hid&&i===1)).join("")||`<div class="pc ghost"></div>`;
+ return `<h2>Blackjack</h2><small>Get closer to 21 than the dealer without going over. Blackjack pays 3 to 2. The dealer stands on 17.</small>
+ <div class="table"><div><small>Dealer${BJ.d.length&&!play?" · "+total(BJ.d):""}</small><div class="hand">${hand(BJ.d,play)}</div></div><div><small>You${BJ.p.length?" · "+total(BJ.p):""}${BJ.bet?" · bet "+cash(BJ.bet):""}</small><div class="hand">${hand(BJ.p,false)}</div></div></div>
+ <div class="textbox">${BJ.msg}</div>
+ ${play?`<div class="row"><button class="main" data-act="bjhit">Hit</button><button data-act="bjstand">Stand</button></div><button data-act="bjdouble" ${BJ.p.length===2&&S.money>=BJ.bet?"":"disabled"}>Double down (${cash(BJ.bet)} more)</button>`:BJ.phase==="resolving"?"":betBox()+`<button class="main" data-act="bjdeal" ${S.money<1?"disabled":""}>Deal · ${cash(G.bet)}</button>`}`};
+function bjdeal(){if(busy||!okBet())return;S.money-=G.bet;BJ={phase:"play",p:[],d:[],bet:G.bet,msg:""};if(deck.length<20)newDeck();
+ BJ.p.push(draw());BJ.d.push(draw());BJ.p.push(draw());BJ.d.push(draw());save();head();beep([700,800]);
+ if(total(BJ.p)===21)bjend();else{BJ.msg="Your move: Hit, Stand or Double down.";render()}}
+async function bjend(){
+ busy=true;BJ.phase="resolving";BJ.d[1].fresh=true;render();await wait(calm?100:700);
+ const pt=total(BJ.p),bust=pt>21,nat=BJ.p.length===2&&pt===21;
+ if(!bust&&!nat)while(total(BJ.d)<17){BJ.d.push(draw());beep([500]);render();await wait(calm?100:700)}
+ const dt=total(BJ.d),dnat=BJ.d.length===2&&dt===21;let res;
+ if(bust)res="lose";else if(nat&&dnat)res="push";else if(nat)res="bj";else if(dnat)res="lose";else if(dt>21||pt>dt)res="win";else if(pt===dt)res="push";else res="lose";
+ const back={lose:0,push:BJ.bet,win:BJ.bet*2,bj:Math.round(BJ.bet*2.5)}[res];S.money+=back;
+ BJ.msg={lose:bust?`Bust! You lose ${cash(BJ.bet)}.`:`Dealer wins. You lose ${cash(BJ.bet)}.`,push:"Push. You get your bet back.",win:`You win ${cash(BJ.bet)}!`,bj:`BLACKJACK! You win ${cash(back-BJ.bet)}.`}[res];
+ BJ.phase="done";busy=false;keepBet(BJ.bet);save();render();
+ if(res==="win"||res==="bj"){beep([523,659,784,1047],"triangle");sparkle(document.querySelector(".table"),"#ffd23a",36)}else if(res==="lose")beep([300,220],"sawtooth")}
+
+/* slots */
+const SYM=["🍒","🍋","🔔","⭐","💎","7️⃣"],SW=[30,25,20,13,8,4],SPAY=[5,8,12,20,50,100];
+let SL=[0,1,2],SLM="Match 2 symbols to get your bet back. Match 3 to win big!";
+const symRoll=()=>{let x=rand(1,100);for(let i=0;i<6;i++){if(x<=SW[i])return i;x-=SW[i]}return 0};
+CASINO.slots=()=>`<h2>Slot machine</h2><div class="reels" id="reels">${SL.map((s,i)=>`<div class="reel" id="r${i}">${SYM[s]}</div>`).join("")}</div><div class="textbox">${SLM}</div>${betBox()}<button class="main" data-act="slspin" ${S.money<1?"disabled":""}>Pull the lever · ${cash(G.bet)}</button><small>Three in a row pays: ${SYM.map((s,i)=>`${s} x${SPAY[i]}`).join(" · ")}. Two matching symbols give your bet back.</small>`;
+async function slspin(){
+ if(busy||!okBet())return;const bet=G.bet,res=[symRoll(),symRoll(),symRoll()],stops=[900,1500,2100];
+ busy=true;S.money-=bet;save();head();lockUI();const t0=performance.now();beep([300,400,500]);
+ const iv=setInterval(()=>{for(let i=0;i<3;i++){const e=$("r"+i);if(e&&performance.now()-t0<stops[i]){e.textContent=SYM[rand(0,5)];e.classList.add("spinning")}}},70);
+ stops.forEach((ms,i)=>setTimeout(()=>{const e=$("r"+i);if(e){e.textContent=SYM[res[i]];e.classList.remove("spinning");if(!calm)e.animate([{transform:"translateY(-26px)"},{transform:"translateY(0)"}],{duration:220})}beep([450+i*150])},calm?0:ms));
+ await wait(calm?300:2300);clearInterval(iv);
+ SL=res;const cnt=[0,0,0,0,0,0];res.forEach(s=>cnt[s]++);const top=Math.max(...cnt),sym=cnt.indexOf(top);let back=0;
+ if(top===3){back=bet*SPAY[sym];SLM=`JACKPOT! Three ${SYM[sym]}! You win ${cash(back-bet)}.`}else if(top===2){back=bet;SLM="Two matching symbols. You get your bet back."}else SLM=`No match. You lost ${cash(bet)}.`;
+ S.money+=back;busy=false;keepBet(bet);save();render();
+ if(top===3){beep([523,659,784,1047,1319],"triangle");sparkle($("reels"),"#ffd23a",40)}else if(!back)beep([300,220],"sawtooth")}
+
+/* dice */
+const D={mode:"under",t:50,roll:null,msg:"Pick roll under or over, set your target and roll. A smaller win chance pays more."};
+const dchance=()=>D.mode==="under"?D.t-1:100-D.t,dmult=()=>Math.floor(9500/dchance())/100;
+CASINO.dice=()=>`<h2>Dice roll</h2><div class="dicebar"><i class="win" style="${D.mode==="under"?`left:0;width:${D.t-1}%`:`left:${D.t}%;width:${100-D.t}%`}"></i>${D.roll?`<b class="pin" style="left:${D.roll-.5}%"></b>`:""}</div><div class="bigroll" id="droll">${D.roll??"?"}</div>
+ <div class="textbox">${D.msg}</div>
+ <div class="row"><button class="${D.mode==="under"?"main":""}" data-act="dmode" data-m="under">Roll under</button><button class="${D.mode==="over"?"main":""}" data-act="dmode" data-m="over">Roll over</button></div>
+ <label>Target number: ${D.t}<input type="range" id="dt" min="5" max="95" value="${D.t}"></label>
+ <small>Win chance ${dchance()}% · pays x${dmult()}</small>${betBox()}<button class="main" data-act="droll" ${S.money<1?"disabled":""}>Roll · ${cash(G.bet)}</button>`;
+async function droll(){
+ if(busy||!okBet())return;const bet=G.bet,mult=dmult(),roll=rand(1,100),win=D.mode==="under"?roll<D.t:roll>D.t;
+ busy=true;S.money-=bet;save();head();lockUI();
+ const iv=setInterval(()=>{const e=$("droll");if(e)e.textContent=rand(1,100)},60);beep([500,600]);await wait(calm?300:1400);clearInterval(iv);
+ D.roll=roll;const back=win?Math.round(bet*mult):0;S.money+=back;busy=false;
+ D.msg=win?`Rolled ${roll}! You win ${cash(back-bet)} (x${mult}).`:`Rolled ${roll}. You lose ${cash(bet)}.`;keepBet(bet);save();render();
+ if(win){beep([523,659,784,1047],"triangle");sparkle($("droll"),"#2fe08a",30)}else beep([300,220],"sawtooth")}
+
+/* coin flip */
+const CF={pick:"heads",face:"heads",msg:"Pick heads or tails. If the coin lands your way you double your bet."};
+CASINO.coin=()=>`<h2>Coin flip</h2><div class="coinbox" id="coinbox"><div class="coin" id="coin" style="transform:rotateX(${CF.face==="tails"?180:0}deg)"><div class="cf">H</div><div class="cf cb">T</div></div></div><div class="textbox">${CF.msg}</div>
+ <div class="row"><button class="${CF.pick==="heads"?"main":""}" data-act="cpick" data-p="heads">Heads</button><button class="${CF.pick==="tails"?"main":""}" data-act="cpick" data-p="tails">Tails</button></div>${betBox()}<button class="main" data-act="cflip" ${S.money<1?"disabled":""}>Flip · ${cash(G.bet)}</button><small>A fair 50/50 flip. Win and you get double your bet back.</small>`;
+async function cflip(){
+ if(busy||!okBet())return;const bet=G.bet,res=Math.random()<.5?"heads":"tails";busy=true;S.money-=bet;save();head();lockUI();
+ const c=$("coin"),a=CF.face==="tails"?180:0,tm=res==="tails"?180:0,to=a+360*6+(((tm-a)%360)+360)%360;beep([400,500,600]);
+ if(c&&!calm)await c.animate([{transform:`translateY(0) rotateX(${a}deg)`},{transform:`translateY(-120px) rotateX(${(a+to)/2}deg)`,offset:.5},{transform:`translateY(0) rotateX(${to}deg)`}],{duration:1600,easing:"ease-in-out",fill:"forwards"}).finished;else await wait(300);
+ CF.face=res;const win=res===CF.pick;S.money+=win?bet*2:0;busy=false;CF.msg=win?`It's ${res}! You win ${cash(bet)}.`:`It's ${res}. You lose ${cash(bet)}.`;keepBet(bet);save();render();
+ if(win){beep([523,659,784,1047],"triangle");sparkle($("coinbox"),"#ffd23a",30)}else beep([300,220],"sawtooth")}
+
+Object.assign(ACT,{
+ cgame:e=>{gsync();CG=e.g;G.warn="";render()},
+ bjdeal,slspin,droll,cflip,
+ bjhit:()=>{if(BJ.phase!=="play"||busy)return;BJ.p.push(draw());beep([600]);if(total(BJ.p)>=21)bjend();else render()},
+ bjstand:()=>{if(BJ.phase!=="play"||busy)return;bjend()},
+ bjdouble:()=>{if(BJ.phase!=="play"||busy||BJ.p.length!==2||S.money<BJ.bet)return;S.money-=BJ.bet;BJ.bet*=2;head();BJ.p.push(draw());beep([600,700]);bjend()},
+ dmode:e=>{D.mode=e.m;render()},cpick:e=>{CF.pick=e.p;render()}
+});
+
+/* mining */
+const MP=[["Wooden","#a8763c",0,1,12,5],["Stone","#9aa3ad",2500,1.6,10,4],["Iron","#c9d2de",15000,2.6,8,4],["Gold","#ffd23a",80000,4.2,7,3],["Diamond","#5fe8ff",400000,7,5,3],["Mythril","#9b8cff",2500000,12,4,2],["Dragonbone","#ff5a3a",20000000,25,3,2]].map(a=>({n:a[0],c:a[1],cost:a[2],mult:a[3],cd:a[4],hits:a[5]}));
+const ORE=[["Coal","#3a3a44",12,34],["Copper","#d9803c",30,24],["Iron","#b8c0cc",60,16],["Silver","#e8eef5",150,10],["Gold","#ffd23a",400,7],["Ruby","#ff3a5a",1100,4],["Emerald","#2fe08a",2500,2.5],["Diamond","#7ff0ff",6000,1.5],["Mythril","#a58cff",20000,.8],["Dragonstone","#ff5a1a",75000,.2]].map(a=>({n:a[0],c:a[1],v:a[2],w:a[3]}));
+const pickOf=()=>MP[Math.min(S.pick,MP.length-1)];
+const oreW=()=>ORE.map((o,i)=>o.w*(1+i*.1*S.pick));
+const oreVal=i=>Math.round(ORE[i].v*pickOf().mult*cashMult());
+function rollOre(){const w=oreW(),t=w.reduce((a,b)=>a+b);let x=Math.random()*t;for(let i=0;i<w.length;i++){if(x<w[i])return i;x-=w[i]}return 0}
+let MN={h:0,msg:""},mloop=null;
+const mineLeft=()=>Math.max(0,S.mineReady-Date.now());
+const pickSVG=c=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 88L62 38" stroke="#8a5530" stroke-width="9" stroke-linecap="round"/><path d="M26 22Q60 6 92 42Q68 30 54 42Q44 28 26 22Z" fill="${c}" stroke="#150d28" stroke-width="3" stroke-linejoin="round"/></svg>`;
+const gemSVG=c=>`<svg width="70" height="70" viewBox="0 0 100 100"><path d="M50 8L88 38L50 92L12 38Z" fill="${c}" stroke="#150d28" stroke-width="4" stroke-linejoin="round"/><path d="M12 38H88M50 8L36 38L50 92L64 38Z" stroke="#fff" opacity=".55" fill="none" stroke-width="3"/></svg>`;
+const rubble=()=>`<svg viewBox="0 0 200 200"><g fill="#6b6f7c" stroke="#150d28" stroke-width="3" stroke-linejoin="round"><path d="M40 170L55 140L85 150L90 175Z"/><path d="M95 175L110 135L145 140L150 175Z"/><path d="M150 175L160 155L185 165L182 176Z"/></g></svg>`;
+const rockSVG=pr=>{const cr=["M100 30L92 70L110 95","M92 70L60 100L70 140","M110 95L150 110L140 150","M100 100L100 165","M60 100L30 130"],n=pr>0?Math.min(5,Math.floor(pr*5)+1):0;
+ return `<svg viewBox="0 0 200 200"><path d="M30 170L20 110L50 50L100 25L155 45L182 105L170 170Z" fill="#7b7f8c" stroke="#150d28" stroke-width="4" stroke-linejoin="round"/><path d="M50 50L100 80L155 45M100 80L96 170" stroke="#fff" opacity=".2" fill="none" stroke-width="3"/>${cr.slice(0,n).map(p=>`<path d="${p}" fill="none" stroke="#150d28" stroke-width="4" stroke-linecap="round"/>`).join("")}</svg>`};
+VIEW.mine=()=>{const pk=pickOf(),cd=mineLeft(),cool=cd>0,nxt=MP[S.pick+1],w=oreW(),tw=w.reduce((a,b)=>a+b);
+ return `<div class="panel"><h2>Mine</h2>
+ <div class="arena mineArena"><div class="mrock ${cool?"rubble":""}" id="rock" ${cool?"":'data-act="swing"'}>${cool?rubble():rockSVG(MN.h/pk.hits)}</div><div class="pick" id="pk">${pickSVG(pk.c)}</div></div>
+ <div class="textbox">${cool?`Your arms need a rest. ${MN.msg}`:MN.msg||"Swing your pickaxe at the rock. Break it open to find ore!"}</div>
+ ${cool?`<div class="meter"><i id="mbar" style="width:${Math.max(0,(1-cd/(pk.cd*1000))*100)}%"></i></div><div class="center big" id="mcd">Next rock in ${Math.ceil(cd/1000)}s</div>`:`<button class="main" data-act="swing">Swing pickaxe! (${MN.h}/${pk.hits})</button>`}<button class="${autoMine?"on":""}" data-act="amine">Auto mine: ${autoMine?"ON (tap to stop)":"OFF"}</button><small>Auto mine keeps swinging for you whenever the cooldown ends, even on other tabs.</small></div>
+ <div class="panel"><h2>Pickaxe</h2><div class="center"><b>${pk.n} pickaxe</b> · ore pays x${pk.mult} · ${pk.cd}s cooldown · ${pk.hits} swings per rock</div>
+ ${nxt?`<button data-act="mbuy" ${S.money<nxt.cost?"disabled":""}>Upgrade to ${nxt.n} pickaxe (${cash(nxt.cost)})</button><small>Pays x${nxt.mult}, ${nxt.cd}s cooldown, ${nxt.hits} swings per rock and a better chance at rare ore.</small>`:"<div class='center'>You have the best pickaxe!</div>"}</div>
+ <div class="panel scroll"><h2>Ores</h2><table><tr><th>Ore</th><th>Chance</th><th>Pays</th><th>Found</th></tr>${ORE.map((o,i)=>`<tr><td style="color:${o.c};font-weight:800">${o.n}</td><td>${+(w[i]/tw*100).toPrecision(2)}%</td><td>${cash(oreVal(i))}</td><td>${S.ores[i]}</td></tr>`).join("")}</table><small>Rocks mined: ${num(S.mined)}</small></div>`};
+async function swing(){if(busy||mineLeft()>0)return;try{await swing0()}finally{busy=false}}
+async function swing0(){
+ if(busy||mineLeft()>0)return;const pk=pickOf();busy=true;MN.msg="";MN.h++;
+ const kb=$("pk"),rk=$("rock");beep([200,140],"square");
+ if(kb&&!calm)kb.animate([{transform:"rotate(-70deg)"},{transform:"rotate(18deg) translate(40px,20px)",offset:.45},{transform:"rotate(-70deg)"}],{duration:420,easing:"ease-in"});
+ await wait(calm?100:190);
+ const p=spot("rock");burst(p,-1,8);beep([100,80],"sawtooth");
+ if(rk&&!calm)rk.animate([{transform:"translate(-50%,-42%)"},{transform:"translate(-47%,-42%) rotate(3deg)"},{transform:"translate(-53%,-42%) rotate(-3deg)"},{transform:"translate(-50%,-42%)"}],{duration:260});
+ if(MN.h<pk.hits){await wait(300);busy=false;render();return}
+ const ore=rollOre(),val=oreVal(ore),o=ORE[ore];S.money+=val;S.mined++;S.ores[ore]++;S.mineReady=Date.now()+pk.cd*1000;MN.h=0;
+ beep([440+ore*60,550+ore*70,660+ore*80],"triangle");
+ if(rk&&!calm)rk.animate([{opacity:1,transform:"translate(-50%,-42%) scale(1)"},{opacity:0,transform:"translate(-50%,-42%) scale(1.5)"}],{duration:500,fill:"forwards"});
+ fx(gemSVG(o.c),p.x,p.y,[{opacity:0,transform:"scale(.2)"},{opacity:1,transform:"translateY(-40px) scale(1.5)",offset:.4},{opacity:1,transform:"translateY(-80px) scale(1.3)"}],{duration:1200});
+ burst(p,-1,22);if(ore>=5){flash(o.c);shake(14,600)}
+ popText({x:p.x,y:p.y-110},`${o.n}! +${cash(val)}`,ore>=5?"crit":"");
+ MN.msg=`You found ${o.n} worth ${cash(val)}!`;sparkle(document.querySelector(".mineArena"),o.c,ore>=5?50:24);
+ await wait(calm?200:1500);busy=false;save();render()}
+function mtick(){if(tab!=="mine"||!$("mcd")){mloop=null;return}const l=mineLeft();if(l<=0){mloop=null;render();return}
+ $("mcd").textContent=`Next rock in ${Math.ceil(l/1000)}s`;$("mbar").style.width=Math.max(0,(1-l/(pickOf().cd*1000))*100)+"%";mloop=setTimeout(mtick,200)}
+Object.assign(ACT,{swing,mbuy:()=>{const n=MP[S.pick+1];if(n&&S.money>=n.cost){S.money-=n.cost;S.pick++;MN.msg=`You bought the ${n.n} pickaxe!`;save();beep([523,784,1047]);render()}}});
+
+
+/* auto mine */
+let autoMine=false;
+function silentMine(){const pk=pickOf(),ore=rollOre(),val=oreVal(ore),o=ORE[ore];S.money+=val;S.mined++;S.ores[ore]++;S.mineReady=Date.now()+pk.cd*1000;MN.h=0;MN.msg=`Auto mine found ${o.n} worth ${cash(val)}!`;save();head();if(ore>=5)beep([440+ore*60,660+ore*80],"triangle")}
+setInterval(()=>{if(!autoMine||!user||busy||mineLeft()>0)return;
+ if(tab==="mine"&&$("rock")&&$("reveal").hidden)swing();else if(tab!=="mine")silentMine()},350);
+Object.assign(ACT,{amine:()=>{autoMine=!autoMine;MN.msg=autoMine?"Auto mine is ON.":"Auto mine is OFF.";beep([autoMine?660:330]);render()}});
+
+/* advent calendar */
+const adventDay=()=>{const n=new Date();return S.advOpen?25:n.getMonth()===11?Math.min(25,n.getDate()):0};
+const advReward=d=>{const big={5:3,10:4,15:5,20:6,24:7,25:8}[d];if(big!==undefined)return{pet:big,cash:d*3000};return{cash:Math.round(500*d*(1+d/6))}};
+const advFix=()=>{const y=new Date().getFullYear();if(S.adv.y!==y)S.adv={y,d:[]};return y};
+VIEW.advent=()=>{const y=advFix(),today=adventDay();
+ return `<div class="panel center"><h2>🎄 Advent calendar ${y}</h2><div>${today?`Open one new door every day until Christmas. Today is door ${today}.`:"The calendar opens on December 1. Come back in December!"}</div><small>${S.adv.d.length}/25 doors opened</small>
+ <div class="advgrid" id="advgrid">${Array.from({length:25},(_,i)=>{const d=i+1,got=S.adv.d.includes(d),can=d<=today&&!got,r=advReward(d);
+  return `<button class="door ${got?"open":can?"ready":"locked"}" data-act="advopen" data-d="${d}" ${can?"":"disabled"}><b>${d}</b><span>${got?"✅":can?"🎁":"🔒"}</span><small>${got?(r.pet!==undefined?R[r.pet].n:cash(r.cash)):r.pet!==undefined?"Pet gift":""}</small></button>`}).join("")}</div>
+ <div class="textbox">${note||"Tap a glowing door to open it. Every 5th door has a pet, and doors 24 and 25 are the big prizes."}</div></div>`};
+Object.assign(ACT,{advopen:e=>{const d=+e.d;advFix();if(d<1||d>25||d>adventDay()||S.adv.d.includes(d))return;
+ S.adv.d.push(d);const r=advReward(d);S.money+=r.cash;let p=null;if(r.pet!==undefined)p=make(r.pet,d===25?{m:2}:{});
+ note=`Door ${d}: you got ${cash(r.cash)}${p?` and ${nameOf(p)} (${R[p.r].n})`:""}!`;save();beep([523,659,784,1047],"triangle");render();sparkle($("advgrid"),"#ffd23a",30);if(p)reveal(p,"Advent door "+d,true)}});
+
+/* admin extras */
+const lvA=()=>Math.min(MAXLV,Math.max(1,Math.floor(+A.lv||1)));
+Object.assign(ACT,{
+ aMoneyB:()=>{S.money=Math.min(1e15,S.money+1e9);done("Added $1,000,000,000")},
+ aMoneyT:()=>{S.money=Math.min(1e15,S.money+1e12);done("Added $1,000,000,000,000")},
+ aGiveR:e=>{const n=Math.min(100,Math.max(1,Math.floor(+A.count||1)));let d;for(let i=0;i<n;i++)d=make(+e.r,{m:+A.m,lv:lvA()});trim();done(`Got ${n} × ${R[+e.r].n}`);reveal(d,"Admin gift",true)},
+ aEvery:()=>{for(let r=0;r<R.length;r++)make(r,{m:3,lv:MAXLV});trim();done("Got a Rainbow Lv 100 pet of every rarity")},
+ aPower10:()=>{S.dragons.forEach(d=>{d.power=Math.min(1e12,d.power*10)});done("All pet power x10")},
+ aRainbow:()=>{S.dragons.forEach(d=>{if(d.m<3){d.power=Math.round(d.power*MUT[3].p/MUT[d.m].p);d.m=3}});done("Every pet is now Rainbow")},
+ aSetLv:()=>{S.dragons.forEach(d=>{d.lv=lvA();d.txp=0});done(`All pets set to Lv ${lvA()}`)},
+ aMine:()=>{S.pick=MP.length-1;S.mineReady=0;done("Best pickaxe and no mining cooldown")},
+ aCool:()=>{S.mineReady=0;done("All cooldowns cleared")},
+ aAdvent:()=>{S.advOpen=true;done("All 25 advent doors can be opened")},
+ aTower:()=>{S.floor+=10;done(`Tower floor is now ${S.floor}`)},
+ aClear:()=>{if(armed!==-2){armed=-2;return render()}S.dragons=[];last=null;armed=0;done("All pets deleted")}
+});
+
+/* christmas look */
+function xmas(){
+ const css=document.documentElement.style,cols=["#ff3b3b","#ffd23a","#3bff7a","#3bb8ff","#ff8bd0"];
+ css.setProperty("--vine",uri(120,24,`<path d='M0 8Q30 20 60 8T120 8' fill='none' stroke='#1f6a2e' stroke-width='4'/>${leaf(14,12,70,.7,"#2f9a45")}${leaf(40,14,115,.6,"#1f7a35")}${leaf(70,9,50,.6,"#2f9a45")}${leaf(100,6,100,.7,"#1f7a35")}<circle cx='26' cy='15' r='4' fill='#e5283c'/><circle cx='56' cy='13' r='4' fill='#ffd23a'/><circle cx='86' cy='9' r='4' fill='#e5283c'/>`));
+ css.setProperty("--hang",uri(54,240,`<path d='M27 0Q48 40 27 80T27 160T27 240' fill='none' stroke='#1f6a2e' stroke-width='6'/>${[10,45,80,115,150,185,220].map((y,i)=>leaf(27,y,i%2?25:155,1.15,i%2?"#2f9a45":"#1f7a35")).join("")}${[[40,30],[14,70],[40,110],[14,150],[40,190],[14,230]].map(([x,y],i)=>`<circle cx='${x}' cy='${y}' r='5' fill='${cols[i%5]}' stroke='#0006'/>`).join("")}`));
+ css.setProperty("--lights",uri(120,30,`<path d='M0 4Q15 18 30 4T60 4T90 4T120 4' fill='none' stroke='#0a2a14' stroke-width='2'/>${[15,45,75,105].map((x,i)=>`<ellipse cx='${x}' cy='17' rx='5' ry='7' fill='${cols[i]}'/>`).join("")}`));
+ css.setProperty("--trees",uri(320,200,[[30,60],[95,20],[160,80],[215,35],[280,70]].map(([x,y])=>`<path d='M${x} ${y}L${x+30} ${y+55}H${x-30}ZM${x} ${y+30}L${x+42} ${y+100}H${x-42}Z' fill='#0b2e18'/><path d='M${x} ${y}L${x+12} ${y+22}Q${x} ${y+18} ${x-12} ${y+22}Z' fill='#fff'/><rect x='${x-5}' y='${y+100}' width='10' height='${100-y}' fill='#3a2210'/>`).join("")));
+ css.setProperty("--scene",uri(400,200,[10,70,140,210,280,350].map((x,i)=>{const y=20+(i%3)*18;return `<path d='M${x} ${y}L${x+32} 110H${x-32}Z' fill='#1b5a34' opacity='.6'/><path d='M${x} ${y}L${x+10} ${y+18}Q${x} ${y+15} ${x-10} ${y+18}Z' fill='#fff' opacity='.8'/>`}).join("")));
+ $("woods").innerHTML='<div class="trees"></div><div class="lights"></div><div class="side l"></div><div class="side r"></div>'+Array.from({length:45},()=>{const s=rand(3,8);return `<i style="left:${rand(0,100)}%;animation-duration:${rand(8,18)}s;animation-delay:-${rand(0,18)}s;width:${s}px;height:${s}px;opacity:${rand(4,10)/10}"></i>`}).join("")}
+
+/* training dojo: timing minigame, hit the bag when the moving bar is in the green zone */
+const needXp=lv=>Math.ceil(3+lv*.8),trainCost=d=>25+d.lv*5,zoneW=d=>Math.max(7,22-d.lv*.15);
+let T=null,tid=0,tloop=false;
+function addXp(d,g){d.txp=(d.txp||0)+g;let up=0;while(d.lv<MAXLV&&d.txp>=needXp(d.lv)){d.txp-=needXp(d.lv);d.lv++;up++}if(d.lv>=MAXLV)d.txp=0;return up}
+const posOf=t=>{const x=(performance.now()-t.t0)/1000*(.9+t.d.lv*.012),ph=x%2;return(ph<1?ph:2-ph)*100};
+function tick(){if(!T||T.done||tab!=="train"||!$("mk")){tloop=false;return}
+ if(!T.lock)$("mk").style.left=`calc((100% - 6px) * ${(posOf(T)/100).toFixed(3)})`;requestAnimationFrame(tick)}
+const BAG=`<svg viewBox="0 0 100 200" aria-hidden="true"><path d="M50 0V40" stroke="#c9a46a" stroke-width="5"/><rect x="18" y="40" width="64" height="130" rx="26" fill="#c8693a" stroke="#150d28" stroke-width="3"/><path d="M18 80H82M18 130H82" stroke="#8a4020" stroke-width="5"/><circle cx="50" cy="105" r="14" fill="#ffd45c" stroke="#150d28" stroke-width="3"/><path d="M50 98v14M43 105h14" stroke="#150d28" stroke-width="3"/></svg>`;
+VIEW.train=()=>{
+ if(T&&!S.dragons.includes(T.d))T=null;
+ if(!S.dragons.length)return `<div class="panel center">You need a pet to train. Hatch an egg first.</div>`;
+ const list=byPow(),d=T?T.d:(list.find(x=>x.id===tid)||list[0]);tid=d.id;
+ const maxed=d.lv>=MAXLV,cost=trainCost(d),need=needXp(d.lv),w=zoneW(d);let ctl;
+ if(T&&!T.done)ctl=`<div class="tbar" id="tbar"><i class="zone" style="left:${T.zc-w/2}%;width:${w}%"><b></b></i><span id="mk"></span></div>
+  <button class="main" data-act="thit">TRAIN!</button><small>Tap when the white bar is inside the green zone. Gold = perfect. Rep ${T.reps+1} of ${T.max} · Combo x${T.combo} · Session XP ${T.xp}</small>`;
+ else ctl=`${T?`<div class="big">Session done! +${T.xp} XP${T.ups?` and ${T.ups} level${T.ups>1?"s":""} gained!`:""}</div>`:""}
+  ${maxed?`<div class="big">MAX LEVEL! ${nameOf(d)} is Lv ${MAXLV}.</div>`:`<button class="main" data-act="tstart" ${S.money<cost?"disabled":""}>${T?"Train again":"Start training"} · 5 reps (${cash(cost)})</button><button data-act="tquick" ${S.money<cost?"disabled":""}>Quick train, skip the game (${cash(cost)})</button>`}`;
+ return `<div class="panel"><h2>Training dojo</h2>
+ <div class="arena dojo"><div class="fighter" id="tme">${art(d)}</div><div class="fighter" id="bag">${BAG}</div></div>
+ <div class="center"><b>${nameOf(d)}</b> · Lv ${d.lv}/${MAXLV} · ${num(pow(d))} power</div>
+ <div class="meter"><i style="width:${maxed?100:Math.min(100,(d.txp||0)/need*100)}%"></i></div><small class="center">${maxed?"Max level reached":`${d.txp||0}/${need} training XP to Lv ${d.lv+1}`}</small>
+ <div class="textbox">${T&&!T.done?T.log:note||"Hit the training bag to earn XP. Better timing and combos give more XP. Train up to Lv "+MAXLV+"!"}</div>${ctl}</div>
+ ${!T||T.done?`<div class="panel"><h2>Pick a pet to train</h2><div class="grid">${cards(list,"tpick",d.id)}</div><small>Each level makes a pet 3% stronger. The green zone gets smaller and the bar faster as your pet levels up.</small></div>`:""}`};
+async function trainHit(){
+ const t=T;if(!t||t.lock||t.done)return;t.lock=true;const d=t.d,w=zoneW(d),dist=Math.abs(posOf(t)-t.zc);
+ const g=dist<=w*.175?3:dist<=w*.5?2:dist<=w*.5+12?1:0,label=["MISS","GOOD","GREAT!","PERFECT!!"][g];
+ t.combo=g>=2?t.combo+1:0;const gain=g?Math.round(g*2*(1+Math.min(t.combo,5)*.25)):0,live=()=>T===t&&tab==="train"&&$("bag");
+ if(live()){$("tme").classList.add("lunge");await wait(190)}
+ if(live()){if(g){$("bag").classList.add("swing");beep([300+g*150,180],"square");burst(spot("bag"),-1,6+g*5);if(g===3)shake(8,300)}else beep([200,140],"sawtooth");
+  popText(spot("bag"),label+(gain?" +"+gain+" XP":""),g===3?"crit":"");$("tme").classList.remove("lunge")}
+ await wait(g?900:600);if(T!==t)return;
+ t.xp+=gain;const up=addXp(d,gain);t.ups+=up;t.reps++;quest("train",1);
+ t.log=`${label}${gain?" +"+gain+" XP":""}${up?` LEVEL UP! Now Lv ${d.lv}`:""}`;
+ if(up)beep([523,659,784,1047],"triangle");
+ if(t.reps>=t.max||d.lv>=MAXLV)t.done=true;else{t.zc=rand(20,80);t.t0=performance.now()}
+ t.lock=false;save();render()}
+Object.assign(ACT,{
+ tpick:e=>{tid=+e.id;T=null;note="";render();scrollTo({top:0})},
+ tstart:()=>{const d=T?T.d:S.dragons.find(x=>x.id===tid);if(!d||d.lv>=MAXLV||S.money<trainCost(d))return;S.money-=trainCost(d);note="";
+  T={d,reps:0,max:5,combo:0,xp:0,ups:0,zc:rand(25,75),t0:performance.now(),lock:false,done:false,log:"Get ready! Tap when the bar crosses the green zone."};save();beep([392,523]);render()},
+ tquick:()=>{const d=T?T.d:S.dragons.find(x=>x.id===tid);if(!d||d.lv>=MAXLV||S.money<trainCost(d))return;S.money-=trainCost(d);
+  const g=rand(8,16),up=addXp(d,g);quest("train",5);T=null;note=`Quick training: +${g} XP${up?` and ${up} level up${up>1?"s":""}! Now Lv ${d.lv}`:""}`;save();beep([440,550]);render()},
+ thit:trainHit});
+/* save files */
+let saveText="",pending=null;
+const downloads=window.claude?.use?window.claude.use("downloads").catch(()=>null):Promise.resolve(null);
+const exportText=()=>JSON.stringify({game:"dragon-hatchery",player:user,save:S});
+VIEW.save=()=>`<div class="panel"><h2>Save file</h2><div>Signed in as <b>${user}</b>. Your game saves by itself in this browser.</div><div id="snote" class="big">${note}</div>
+<button class="main" data-act="export">Download save file</button><button data-act="code">Show save code</button>
+${saveText?`<textarea id="out" readonly aria-label="Your save code">${saveText}</textarea><button data-act="copy">Copy save code</button>`:""}</div>
+<div class="panel"><h2>Import a save</h2><small>Importing replaces the progress on this account.</small>
+<label>Choose a save file<input type="file" id="file" accept=".json,.txt,application/json,text/plain"></label>
+<label>Or paste a save code<textarea id="in"></textarea></label><button data-act="readCode">Load pasted code</button>
+${pending?`<div class="big">Found a save with ${num(pending.dragons.length)} pets and ${cash(pending.money)}. Replace your progress?</div><div class="row"><button class="main" data-act="doImport">Yes, import it</button><button data-act="noImport">Cancel</button></div>`:""}</div>`;
+function readSave(text){
+ pending=null;
+ try{const j=JSON.parse(String(text).trim()),d=j&&j.game==="dragon-hatchery"?j.save:j;if(!valid(d))throw 0;pending=load(d);note=""}
+ catch(e){note="That is not a Dragon Egg Hatchery save. Pick the file you downloaded, or paste the whole code."}
+ render()}
+const resetPlay=()=>{autoMine=false;T=null;BJ={phase:"bet",p:[],d:[],bet:0,msg:"Place your bet and deal."};B=C=last=fused=null;batch=[];auto=false;adminOpen=false;armed=0;note="";saveText="";pending=null;chosen=0;sel=0;styled=0;tab="hatch";$("reveal").hidden=true};
+Object.assign(ACT,{
+ export:async()=>{const dl=await downloads;if(!dl){saveText=exportText();note="Downloads aren't available here. Copy the save code below and keep it somewhere safe.";return render()}
+  try{await dl.save({filename:`dragon-save-${user}.json`,data:exportText()});note="Save file downloaded."}
+  catch(e){if(e.code==="declined")note="Download cancelled.";else{saveText=exportText();note="The file couldn't be downloaded. Copy the save code below instead."}}render()},
+ code:()=>{saveText=exportText();note="";render()},
+ copy:()=>{const t=$("out");const fail=()=>{t.focus();t.select();$("snote").textContent="Code selected. Copy it with your device's copy option."};
+  try{navigator.clipboard.writeText(t.value).then(()=>$("snote").textContent="Save code copied.",fail)}catch(e){fail()}},
+ readCode:()=>readSave($("in").value),
+ noImport:()=>{pending=null;note="Import cancelled.";render()},
+ doImport:()=>{if(!pending)return;const p=pending;resetPlay();S=p;save();tab="save";note="Save imported.";beep([523,784,1047]);render()}
+});
+$("screen").addEventListener("change",e=>{if(e.target.id!=="file")return;const f=e.target.files[0];if(!f)return;
+ if(f.size>2e6){note="That file is too big to be a save.";return render()}
+ const r=new FileReader();r.onload=()=>readSave(r.result);r.onerror=()=>{note="That file couldn't be read. Try again.";render()};r.readAsText(f)});
+
+/* accounts */
+let making=false;
+function showLogin(msg=""){
+ user=null;$("login").hidden=false;document.querySelector("main").hidden=true;
+ const none=!Object.keys(accounts()).length;if(none)making=true;
+ const old=valid(parse(sget(KEY)));
+ $("login").innerHTML=`<header><h1 style="width:100%">Dragon Egg Hatchery</h1></header><div class="center">${excuseArt().replace("<svg",'<svg width="150" height="150"')}</div>
+ <div class="panel"><div class="row"><button class="${making?"":"main"}" data-l="in">Sign in</button><button class="${making?"main":""}" data-l="new">Create account</button></div>
+ <h2>${making?"Create your account":"Welcome back"}</h2>
+ <label>Username<input id="un" maxlength="16" autocomplete="username" autocapitalize="none"></label>
+ <label>${making?"Password (at least 4 characters)":"Password"}<input id="up1" type="password" maxlength="40" autocomplete="${making?"new-password":"current-password"}"></label>
+ ${making?`<label>Type the password again<input id="up2" type="password" maxlength="40" autocomplete="new-password"></label>`:""}
+ ${making&&old?`<label class="check"><input type="checkbox" id="bring" checked>Bring my current game into this account</label>`:""}
+ <div id="lmsg" class="big" role="alert">${msg}</div>
+ <button class="main" data-l="go">${making?"Create account":"Sign in"}</button>
+ <small>You must sign in every time you open the game. Accounts stay in this browser. To move to another device, download a save from the Save tab.${stored?"":" This browser is blocking storage, so progress will be lost when you close the page."}</small></div>`;
+}
+function enter(name){
+ resetPlay();user=name;const d=parse(sget(saveKey(name)));S=valid(d)?load(d):fresh();save();
+ $("login").hidden=true;$("login").innerHTML="";document.querySelector("main").hidden=false;render();scrollTo({top:0})}
+function submit(){
+ const name=$("un").value.trim().toLowerCase(),pw=$("up1").value,say=t=>{$("lmsg").textContent=t;beep([200,140],"sawtooth")};
+ if(!/^[a-z0-9_]{3,16}$/.test(name))return say("Usernames are 3 to 16 letters, numbers or _.");
+ const all=accounts(),a=all[name];
+ if(making){
+  if(a)return say("That username is taken. Pick another one.");
+  if(pw.length<4)return say("Use at least 4 characters for the password.");
+  if(pw!==$("up2").value)return say("The two passwords don't match.");
+  const salt=Math.random().toString(36).slice(2);all[name]={salt,hash:hashPw(pw,salt)};sset(ACC,JSON.stringify(all));
+  if($("bring")?.checked){const old=sget(KEY);sset(saveKey(name),old);try{localStorage.removeItem(KEY)}catch(e){}delete mem[KEY]}
+ }else if(!a||a.hash!==hashPw(pw,a.salt))return say("Wrong username or password.");
+ sset(SES,""); // never auto-login on return — always show sign-in
+ beep([523,784,1047]);enter(name)}
+$("login").onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;if(b.dataset.l==="go")submit();else{making=b.dataset.l==="new";showLogin()}};
+$("login").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")submit()};
+$("signout").onclick=()=>{if(busy||(B&&B.locked&&!B.over))return;save();resetPlay();sset(SES,"");making=false;showLogin()};
+function boot(){
+ // Always gate to sign-in when you open or return to the game
+ try{sset(SES,"")}catch(e){}
+ showLogin();
+}
+
+$("nav").onclick=e=>{const b=e.target.closest("[data-tab]");if(b&&!busy){tab=b.dataset.tab;note="";armed=0;fused=null;render()}};
+$("mute").onclick=()=>{S.mute=!S.mute;save();head()};
+forest();xmas();boot();
+</script>
+
+</body></html>
